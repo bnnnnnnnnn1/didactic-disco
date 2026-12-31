@@ -96,27 +96,31 @@ const URL_=new URLSearchParams(location.search).get('server')||window.EW_SERVER|
 const DIAL=6000,uid=()=>Math.random().toString(36).slice(2,10);
 class Emitter{constructor(){this.h={}}on(e,f){(this.h[e]||=[]).push(f)}emit(e,a){for(const f of this.h[e]||[])f(a)}}
 class Conn extends Emitter{
-  constructor(peer,to,cid){super();Object.assign(this,{peer,to,cid,open:false,dead:false})}
-  send(d){if(this.open)this.peer.post({k:'data',to:this.to,c:this.cid,d})}
+  constructor(peer,to,cid){super();Object.assign(this,{owner:peer,peer:to,to,cid,open:false,dead:false})}
+  send(d){if(this.open)this.owner.post({k:'data',to:this.to,c:this.cid,d})}
   up(){if(this.open||this.dead)return;this.open=true;this.emit('open')}
-  close(remote){if(this.dead)return;if(!remote)this.peer.post({k:'close',to:this.to,c:this.cid});
-    this.dead=true;this.open=false;this.peer.conns.delete(this.cid);this.emit('close')}
+  close(remote){if(this.dead)return;if(!remote)this.owner.post({k:'close',to:this.to,c:this.cid});
+    this.dead=true;this.open=false;this.owner.conns.delete(this.cid);this.emit('close')}
 }
 window.Peer=class extends Emitter{
   constructor(id){super();this.id=id;this.conns=new Map;this.destroyed=false;this.open=false;this.reconnect()}
   reconnect(){
     const ws=this.ws=new WebSocket(URL_);
-    ws.onopen=()=>ws.send(JSON.stringify({k:'hello',id:this.id}));
+    ws.onopen=()=>{let key=localStorage.ewsmash_key;if(!key)key=localStorage.ewsmash_key=[...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,'0')).join('');ws.send(JSON.stringify({k:'hello',id:this.id,key}))}
     ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}this.recv(m)};
     ws.onclose=()=>{this.open=false;for(const c of[...this.conns.values()])c.close(true);
       if(!this.destroyed){this.emit('error',{type:'network'});this.emit('disconnected')}};
   }
+  // the game calls both of these during matchmaking and when leaving a party
+  destroy(){if(this.destroyed)return;for(const c of[...this.conns.values()])c.close();this.destroyed=true;this.open=false;this.ws.close()}
+  disconnect(){this.post({k:'release'});this.open=false}
   post(m){if(this.ws.readyState===1)this.ws.send(JSON.stringify(m))}
   connect(to){const c=new Conn(this,to,uid());this.conns.set(c.cid,c);this.post({k:'open',to,c:c.cid});
     setTimeout(()=>{if(!c.open&&!c.dead)this.fail(c)},DIAL);return c}
   fail(c){c.close();this.emit('error',{type:'peer-unavailable',message:'Could not connect to peer '+c.to})}
   recv(m){
     if(m.k=='ready'){this.open=true;return this.emit('open')}
+    if(m.k=='mail')return window.EW_MAIL?.(m.items);
     if(m.k=='taken'){this.destroyed=true;this.ws.close();return this.emit('error',{type:'unavailable-id'})}
     if(m.k=='left'){for(const c of[...this.conns.values()])if(c.to==m.f)c.close(true);return}
     let c=this.conns.get(m.c);
@@ -2724,6 +2728,47 @@ async function preload(){
  try{await audioDecodePromise}catch(e){}
 }
 preload().catch(e=>console.warn('background preload failed',e));
+</script>
+<script>
+// Offline inbox: the server holds mail until this browser confirms it; history lives in localStorage.
+(()=>{
+const LOG='ewsmash_log',OUT='ewsmash_out',SEEN='ewsmash_seen',KEEP=2000,SHOW=300;
+const read=(k,d)=>{try{return JSON.parse(localStorage[k])||d}catch{return d}};
+let log=read(LOG,[]),out=read(OUT,[]),seen=read(SEEN,0);
+const write=(k,v)=>{for(;;)try{localStorage[k]=JSON.stringify(v);return}catch{if(!Array.isArray(v)||!v.length)return;v.splice(0,Math.ceil(v.length/10))}};
+const id6=full=>String(full).slice(PRE.length);
+function add(e){if(log.some(x=>x.i==e.i))return;log.push(e);if(log.length>KEEP)log.splice(0,log.length-KEEP);write(LOG,log);draw()}
+function flush(){while(out.length&&peer?.open){peer.post(out.shift())}write(OUT,out)}
+function post(to,t,text){const m={k:'post',to:PRE+to,t,text,n:myName()};out.push(m);write(OUT,out);flush();
+  add({i:'o'+Date.now()+Math.random(),from:to,n:S.friends[to]||to,t,text,at:Date.now(),out:true})}
+window.EW_MAIL=items=>{const got=[];for(const m of items){const from=id6(m.from),n=clean(m.n);got.push(m.i);
+    add({i:m.i,from,n,t:m.t,text:String(m.text),at:m.at});
+    if(!isId(from))continue;
+    if(m.t=='req'&&!has(S.friends,from)&&!S.declined.includes(from))gotRequest(from,n);
+    if(m.t=='acc'&&S.sent.includes(from))addFriend(from,n,true)}
+  for(let i=0;i<got.length;i+=50)peer.post({k:'got',ids:got.slice(i,i+50)});flush()};
+const _request=request;request=(id,n)=>{const fresh=!has(S.reqs,id)&&!has(S.friends,id);_request(id,n);if(fresh)post(id,'req','sent a friend request')};
+const _accept=accept;accept=id=>{const had=has(S.reqs,id);_accept(id);if(had)post(id,'acc','accepted your friend request')};
+const _invite=sendInvite;sendInvite=id=>{const before=inviting;_invite(id);if(inviting&&inviting!==before)post(id,'inv','invited you to a party')};
+
+const box=el('div','glass'),tab=el('button','go','INBOX'),list=el('div'),row=el('div'),who=el('select'),text=el('input');
+box.style.cssText='position:fixed;left:8px;top:48px;z-index:50;width:min(340px,92vw);padding:10px;display:none;background:#0a0614ee;color:#fff;font:14px Pix,monospace';
+tab.style.cssText='position:fixed;left:8px;top:8px;z-index:50';
+list.style.cssText='max-height:50vh;overflow:auto;overflow-wrap:anywhere';row.style.cssText='display:flex;gap:4px;margin-top:8px';
+text.maxLength=200;text.placeholder='Message a friend';text.style.cssText='flex:1;min-width:0';who.style.maxWidth='110px';
+const go=()=>{const v=text.value.trim();if(v&&who.value){post(who.value,'msg',v);text.value=''}};
+row.append(who,text,btn('Send','go',go));box.append(list,row);document.body.append(tab,box);
+for(const ev of['keydown','keyup','pointerdown','pointerup'])for(const n of[box,tab])n.addEventListener(ev,e=>{e.stopPropagation();if(ev=='keydown'&&e.key=='Enter'&&e.target==text)go()});
+function draw(){const open=box.style.display!='none';
+  if(open){seen=Date.now();write(SEEN,seen);list.replaceChildren(...log.slice(-SHOW).reverse().map(e=>
+    el('p','',new Date(e.at).toLocaleString()+' · '+(e.out?'to ':'from ')+e.n+': '+e.text)));
+    if(!log.length)list.textContent='Nothing yet.'}
+  const unread=log.filter(e=>!e.out&&e.at>seen).length;tab.textContent=unread?'INBOX ('+unread+')':'INBOX'}
+tab.onclick=()=>{const open=box.style.display=='none';box.style.display=open?'block':'none';
+  if(open)who.replaceChildren(...Object.entries(S.friends).map(([id,n])=>{const o=el('option','',n);o.value=id;return o}));draw()};
+setInterval(()=>{const playing=mode=='play';tab.style.display=playing?'none':'';if(playing)box.style.display='none'},500);
+draw();
+})();
 </script>
 </body>
 </html>
