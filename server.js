@@ -49,9 +49,11 @@ wss.on('connection',ws=>{
     if(m.k=='post'){
       if(!ws.owner||!BOXED.test(m.to)||!TYPES.includes(m.t)||typeof m.text!='string'||++ws.posts>POSTS_PER_10S)return;
       if(!db.box[m.to]&&Object.keys(db.box).length>=MAX_BOXES)return;
-      const item={i:require('crypto').randomUUID(),from:ws.id,n:String(m.n||'Player').slice(0,12),t:m.t,text:m.text.slice(0,200),at:Date.now()};
-      db.box[m.to]=[...fresh(m.to),item].slice(-MAIL_KEEP);dirty=true;
-      const p=players.get(m.to);if(p)send(p,{k:'mail',items:[item]});return;
+      const ref=String(m.ref||'').slice(0,32);if(!ref)return;
+      const item={i:ws.id+':'+ref, // a retried post keeps its id, so it cannot show up twice
+        from:ws.id,n:String(m.n||'Player').slice(0,12),t:m.t,text:m.text.slice(0,200),at:Date.now()};
+      db.box[m.to]=[...fresh(m.to).filter(x=>x.i!==item.i),item].slice(-MAIL_KEEP);dirty=true;
+      const p=players.get(m.to);if(p)send(p,{k:'mail',items:[item]});send(ws,{k:'sent',ref});return;
     }
     if(m.k=='got'){
       if(ws.owner&&Array.isArray(m.ids)&&db.box[ws.id]){db.box[ws.id]=db.box[ws.id].filter(x=>!m.ids.includes(x.i));dirty=true}
