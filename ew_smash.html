@@ -103,7 +103,7 @@ body,button,input{font-family:Pix,monospace;font-variant-ligatures:none}
 @media(max-height:520px){.sh{padding:4px 10px}#net .st button{padding:7px 10px}#shop .stall>p{display:none}}
 #net #modes #invb{text-align:center}#net .item button{opacity:1;cursor:pointer;width:100%;font-size:11px;padding:4px}#net .item button:disabled{opacity:.5;cursor:default}
 .item.on{box-shadow:0 0 0 3px #7dff5a inset}
-.item canvas.art{width:100%;height:112px;object-fit:contain;background:radial-gradient(#3a2170,#0a0418);border-radius:6px}.item.tall:has(canvas){height:218px}
+.item canvas.art{image-rendering:pixelated;width:100%;height:112px;object-fit:contain;background:radial-gradient(#3a2170,#0a0418);border-radius:6px}.item.tall:has(canvas){height:218px}
 </style>
 <div id="net"><button id="fb">Friends</button>
 <div id="fp" class="glass" role="dialog" aria-label="Friends" hidden><div class="r"><h2>Friends</h2><button id="x" class="no" aria-label="Close">X</button></div>
@@ -3095,14 +3095,15 @@ aegis(g,x,y,r){const t=now*.03;glow(g,x,y,r*1.7,0xffc62e,1.3);
  for(let k=0;k<24;k++){const q=k*TAU/24+t;g.lineStyle(3,0xfff3a6,.9).moveTo(x+Math.cos(q)*(r-10),y+Math.sin(q)*(r-10)).lineTo(x+Math.cos(q+(k%3)*.05)*(r-3),y+Math.sin(q+(k%3)*.05)*(r-3))}
  poly(g,[x-17,y-r-6,x-22,y-r-28,x-8,y-r-17,x,y-r-34,x+8,y-r-17,x+22,y-r-28,x+17,y-r-6],0xffd23f);dot(g,x,y-r-13,4,0xff3d5e);
  for(let k=0;k<4;k++){const q=k*TAU/4-t*2;spark(g,x+Math.cos(q)*r*1.12,y+Math.sin(q)*r*.4,12,0xfff3a6)}}};
-window.cosShield=(f,g,r)=>{const id=worn(f,'shield');if(!id||f.hide)return false;now=frame;SHIELD[id](g,f.x,f.y-50,r);g.lineStyle(0);return true};
+let pix=null;const layer=g=>{if(!pix){pix=g.parent.addChildAt(new PIXI.Graphics(),g.parent.getChildIndex(g)+1);pix.filters=[PIXF]}return pix};
+window.cosShield=(f,g,r)=>{const id=worn(f,'shield');if(!id||f.hide)return false;now=frame;const l=layer(g);SHIELD[id](l,f.x,f.y-50,r);l.lineStyle(0);return true};
 // a ribbon that tapers along the trail points
 const ribbon=(g,q,off,w,c,a)=>{for(let n=1;n<q.length;n++){const k=1-n/q.length,j=1-(n-1)/q.length,[x0,y0]=q[n-1],[x1,y1]=q[n],o=m=>off+Math.sin(m*.8-now*.25)*5*m/q.length;poly(g,[x0,y0+o(n-1)-w*j,x1,y1+o(n)-w*k,x1,y1+o(n)+w*k,x0,y0+o(n-1)+w*j],c,a*(.3+.7*k))}};
 const TRAIL={
 slime(g,q){ribbon(g,q,4,22,0x155c0a,.85);ribbon(g,q,2,15,0x45e01c,1);ribbon(g,q,-4,4,0xd8ff9a,1);q.forEach(([x,y],n)=>{const v=(now*.03+n*.29)%1,k=1-n/q.length;dot(g,x,y+14+v*44,(7*k+2)*(1-v*.6),0x45e01c,1-v*v);if(n%3==0)ring(g,x,y-16-v*14,3+v*5,2,0xc9ff6a,1-v)})},
 star(g,q){ribbon(g,q,0,18,0x5a3cff,.45);ribbon(g,q,0,9,0xffd23f,.8);ribbon(g,q,0,3,0xffffff,1);glow(g,q[0][0],q[0][1],46,0xffe93b,1.6);q.forEach(([x,y],n)=>{const k=1-n/q.length,Y=y+Math.sin(n*2.1+now*.15)*24;poly(g,gon(x,Y,5,14*k+3,6*k+1,now*.12+n),n%2?0xffe93b:0xffffff,k);spark(g,x+Math.sin(n*5)*14,y-(Y-y),(5+5*Math.sin(now*.3+n))*k,0x9ad5ff,k)})},
 rainbow(g,q){for(let c=0;c<6;c++)ribbon(g,q,c*8-20,4.6,hsv(c),1);ribbon(g,q,-25,1.5,0xffffff,.9);q.forEach(([x,y],n)=>{if(n%2)spark(g,x,y+Math.sin(now*.2+n*3)*36,10*(1-n/q.length)*(.6+.4*Math.sin(now*.4+n)),0xffffff)})}};
-window.cosTrail=(f,g)=>{const id=worn(f,'trail');if(!id||mode!='play'||f.hide||f.stock<=0||f.trail.length<2||Math.abs(f.vx)<2&&f.ground)return;now=frame;TRAIL[id](g,f.trail);g.lineStyle(0)};
+window.cosTrail=(f,g)=>{if(mine(f))layer(g).clear();const id=worn(f,'trail');if(!id||mode!='play'||f.hide||f.stock<=0||f.trail.length<2||Math.abs(f.vx)<2&&f.ground)return;now=frame;const l=layer(g);TRAIL[id](l,f.trail);l.lineStyle(0)};
 // ---- shop previews: a canvas that accepts the same drawing calls ----
 const pen=c=>{let fill=null,line=null,px=0,py=0;const col=(h,a)=>`rgba(${h>>16},${h>>8&255},${h&255},${a})`,paint=()=>{if(fill){c.fillStyle=fill;c.fill()}if(line){c.strokeStyle=line[1];c.lineWidth=line[0];c.stroke()}},g={
  lineStyle(w,h=0,a=1){line=w?[w,col(h,a)]:null;return g},beginFill(h,a=1){fill=col(h,a);return g},endFill(){fill=null;return g},
@@ -3111,9 +3112,9 @@ const pen=c=>{let fill=null,line=null,px=0,py=0;const col=(h,a)=>`rgba(${h>>16},
  moveTo(x,y){px=x;py=y;return g},lineTo(x,y){c.beginPath();c.moveTo(px,py);c.lineTo(x,y);const f=fill;fill=null;paint();fill=f;px=x;py=y;return g}};return g};
 const fighter=(c,x,y,i)=>{try{const t=sprite(F[net?.me||0].pal,'idle',(i/9|0)%12),f=t.frame;c.imageSmoothingEnabled=false;c.drawImage(t.baseTexture.resource.source,f.x,f.y,f.width,f.height,x-f.width/2,y-f.height*82/96,f.width,f.height)}catch(e){c.fillStyle='#2bff66';c.fillRect(x-12,y-70,24,70)}};
 const preview=ms=>{requestAnimationFrame(preview);if(shop.hidden)return;const t=ms*.06;
- shop.querySelectorAll('canvas[data-fx]').forEach(cv=>{const id=cv.dataset.fx,slot=ITEMS[id][0],c=cv.getContext('2d'),g=pen(c);now=t;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,240,160);
-  if(slot=='ko'){const u=(t%120)/100;c.setTransform(.34,0,0,.34,120,80);if(u<1)BOOM[id](g,0,0,u,1-u*u)}
-  else if(slot=='shield'){fighter(c,120,130,t);c.setTransform(.85,0,0,.85,120,88);SHIELD[id](g,0,0,62)}
+ shop.querySelectorAll('canvas[data-fx]').forEach(cv=>{const id=cv.dataset.fx,slot=ITEMS[id][0],c=cv.getContext('2d'),g=pen(c);now=t;const K=.3;c.setTransform(K,0,0,K,0,0);c.clearRect(0,0,240,160);
+  if(slot=='ko'){const u=(t%120)/100;c.setTransform(.34*K,0,0,.34*K,120*K,80*K);if(u<1)BOOM[id](g,0,0,u,1-u*u)}
+  else if(slot=='shield'){fighter(c,120,130,t);c.setTransform(.85*K,0,0,.85*K,120*K,88*K);SHIELD[id](g,0,0,62)}
   else{const q=Array.from({length:12},(_,n)=>[180-n*13,84+Math.sin((t-n*3)*.08)*20]);TRAIL[id](g,q);fighter(c,q[0][0],q[0][1]+40,t)}})};
 requestAnimationFrame(preview);
 // ---- shop and inventory panel ----
@@ -3121,7 +3122,7 @@ const SLOT={ko:'KO effects',shield:'Shields',trail:'Trails'},RAR=['Common','Rare
 const man='M50 8a9 9 0 110 18 9 9 0 110-18M35 55l5-23h20l5 23M42 40v17M58 40v17',SOON={Skins:['Eww Gaming','Vantax','CMGAMER','Vyndigo','TEXOS','Team colors'],Emotes:['Laugh','GG','Taunt','Cry','Flex','Sleep']};
 let bag=false,tab,arm=null;
 const card=(id,[slot,name,price,rar,d])=>{const own=inv.own.includes(id),on=inv.eq[slot]==id,btn=bag?(on?'Equipped':'Equip'):own?'Owned':coins<price?`Need ${price-coins} more`:arm==id?'Confirm buy':'Buy';
- return `<div class="item tall r${rar}${bag&&on?' on':''}"><canvas class="art" data-fx="${id}" width="240" height="160"></canvas><span class="nm">${name}<small>${RAR[rar]}</small></span>${bag?'':`<span class="price">${coin}${price}</span>`}<button data-id="${id}" ${bag?on?'disabled':'':own||coins<price?'disabled':''}>${btn}</button></div>`};
+ return `<div class="item tall r${rar}${bag&&on?' on':''}"><canvas class="art" data-fx="${id}" width="72" height="48"></canvas><span class="nm">${name}<small>${RAR[rar]}</small></span>${bag?'':`<span class="price">${coin}${price}</span>`}<button data-id="${id}" ${bag?on?'disabled':'':own||coins<price?'disabled':''}>${btn}</button></div>`};
 const draw=()=>{[...$('stabs').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent==tab));
  const slot=Object.keys(SLOT).find(k=>SLOT[k]==tab),all=Object.entries(ITEMS);let h=`<h3>${tab}</h3>`;
  if(SOON[tab])h+=SOON[tab].map(n=>`<div class="item tall"><svg class="art" viewBox="0 0 100 64"><path d="${man}"/></svg><span class="nm">${n}</span><button disabled>Coming soon</button></div>`).join('');
