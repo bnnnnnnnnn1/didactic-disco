@@ -27,7 +27,7 @@ const wss=new WebSocketServer({server,path:'/ws',maxPayload:MAX_BYTES});
 const send=(ws,m)=>ws.readyState===1&&ws.send(JSON.stringify(m));
 
 wss.on('connection',ws=>{
-  ws.alive=true;ws.count=0;ws.posts=0;ws.peers=new Set();
+  ws.alive=true;ws.count=0;ws.posts=0;ws.peers=new Map();
   ws.on('pong',()=>ws.alive=true);
   ws.on('error',()=>{}); // an oversized or broken frame closes only this socket
   ws.on('message',raw=>{
@@ -60,15 +60,16 @@ wss.on('connection',ws=>{
       return;
     }
     if(m.k=='release'){if(players.get(ws.id)===ws)players.delete(ws.id);return}
-    const to=players.get(m.to);
+    // keep talking to an existing opponent even after they release their matchmaking id
+    const known=m.k!='open'&&ws.peers.get(m.to),to=known&&known.readyState===1?known:players.get(m.to);
     if(!to)return send(ws,{k:'gone',c:m.c,f:m.to});
-    ws.peers.add(to.id);to.peers.add(ws.id);
+    ws.peers.set(m.to,to);to.peers.set(ws.id,ws);
     send(to,{k:m.k,c:m.c,d:m.d,f:ws.id}); // sender id comes from the server, so it cannot be faked
   });
   ws.on('close',()=>{
-    if(!ws.id||players.get(ws.id)!==ws)return;
-    players.delete(ws.id);
-    for(const id of ws.peers){const p=players.get(id);if(p){p.peers.delete(ws.id);send(p,{k:'left',f:ws.id})}}
+    if(!ws.id)return;
+    if(players.get(ws.id)===ws)players.delete(ws.id);
+    for(const p of ws.peers.values())if(p.peers.get(ws.id)===ws){p.peers.delete(ws.id);send(p,{k:'left',f:ws.id})}
   });
 });
 
