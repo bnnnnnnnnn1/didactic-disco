@@ -753,10 +753,9 @@ let fin=null,down=null;
 // ROOT AUTHORITY: boot, giant, 18 cuts, orbit stomp, singularity, orbital beam, screen break
 const FIN_END=1140,FIN_RISE=110,FIN_CUTS=250,FIN_ORBIT=470,FIN_HOLE=640,FIN_BEAM=800,FIN_HIT=930,FIN_BREAK=990;
 function finStart(f,o){f.m=null;f.buf={};f.vx=f.vy=0;f.inv=1300;o.vx=o.vy=0;o.m=null;cine=0;slow=0;flash=6;fx=[];orbs=[];later=[];
- fin={f,o,t:0,ox:max(300,min(980,o.x))};sfx('ult_activate',f.x)}
+ fin={f,o,t:0,d0:o.dmg,ox:max(300,min(980,o.x))};sfx('ult_activate',f.x)}
 function finTick(){const n=fin,{f,o}=n,t=++n.t;slow=0;o.x=n.ox;o.y=430;o.vx=o.vy=0;
  const at=(k,fn)=>t==k&&fn(),boom_=(v=1)=>{sfx('colossus_slam',640,1.5*v);sfx('meteor_impact',640,1.4*v);zap(110,28,.7,'sawtooth')};
- if(t<80&&t%5==0)zap(900+(t*37)%700,500,.03);
  at(24,()=>{sfx('ult_impact',f.x,.8,1.3);zap(60,900,.6,'sawtooth')});at(48,()=>sfx('ew_line',640,1.4));
  at(FIN_RISE,()=>{sfx('shadow_rise',f.x,1.4);sfx('colossus_emerge',f.x,1.4)});at(190,()=>sfx('colossus_roar',f.x,1.5));
  const c=t-FIN_CUTS-10;if(c>=0&&c<180&&c%10==0){const k=c/10;if(k%2==0)chip(o,5);sfx('soldier_slash',640,1.4,.9+k*.04);zap(300+k*70,60,.1)}
@@ -765,8 +764,8 @@ function finTick(){const n=fin,{f,o}=n,t=++n.t;slow=0;o.x=n.ox;o.y=430;o.vx=o.vy
  at(FIN_HOLE+4,()=>zap(1600,40,2,'sine'));if(t>FIN_HOLE&&t<780&&t%14==0)sfx('hit_heavy',640,.9,.6+(t-FIN_HOLE)/200);at(778,()=>{boom_(1.2);sfx('shield_break',640,1.5,.5)});
  at(FIN_BEAM+4,()=>{sfx('beam_charge',640,1.7,.7);zap(50,1800,1.2,'sawtooth')});at(872,()=>{sfx('ult_impact',640,1.2,.7);boom_(1.2)});
  if(t>872&&t<FIN_HIT&&t%9==0)sfx('hit_heavy',640,1.2,.5);
- at(FIN_HIT,()=>{o.inv=0;o.guarding=false;o.taken=0;o.frozen=0;echo=1;hit(f,o,45,36,.15,72,f.face||1);echo=0;stop=0;boom_(1.3)});
- at(FIN_BREAK,()=>{sfx('orb_explode',640,1.6);zap(2400,90,.4)});
+ at(FIN_HIT,()=>{o.inv=0;o.guarding=false;o.taken=0;o.frozen=0;echo=1;hit(f,o,45,36,.15,72,f.face||1);echo=0;o.dmg=n.d0+150;f.big=max(f.big||0,150);stop=0;boom_(1.3)});
+ at(FIN_BREAK,()=>{sfx('orb_explode',640,1.6);zap(2400,90,.4)});at(FIN_BREAK+40,()=>sfx('colossus_swipe',640,1.6,1.1));at(FIN_BREAK+52,()=>{sfx('ult_impact',640,1.3,.6);boom_(1.2)});at(FIN_BREAK+80,()=>{boom_(1.6);sfx('orb_explode',640,1.6,.6);sfx('shield_break',640,1.3,.5)});
  if(t>=FIN_END){fin=null;f.aura=0;f.meter=0;f.fresh=1;f.inv=60;f.jumps=3;fx=[];sold=[];orbs=[];later=[];f.hist=[];o.hist=[];flash=4;
   const x=max(420,min(860,n.ox)),side=x>640?-1:1;Object.assign(f,{face:-side,x:x+side*230,y:520,vx:0,vy:0,ground:1,m:null,stun:0});
   Object.assign(o,{x,y:520,vx:0,vy:0,ground:1,m:null,stun:0,guarding:false,burn:0,aura:0,trail:[],ghosts:[],hide:1});down={f,o,t:0,face:-f.face}}}
@@ -779,7 +778,7 @@ function downTick(){const d=down,{f,o}=d,t=++d.t;
  if(t<DOWN_END)return;
  down=null;o.hide=0;
  // normal launch in place of an automatic stock loss
- const q=Math.sign(o.x-f.x)||1;Object.assign(o,{vx:q*(5+o.dmg*.1),vy:-(6+o.dmg*.07),ground:0,stun:30,lock:50,inv:0})}
+ const q=Math.sign(o.x-f.x)||1;Object.assign(o,{vx:q*5,vy:-6,ground:0,stun:30,lock:50,inv:0})}
 
 function tick(){
 frame++;if(!net||!net.live)pad();if(gate)for(const k in P)delete P[k];mixAudio();if(paused){for(const k in P)delete P[k];return}if(slow>0&&--slow%3)return;
@@ -1732,8 +1731,8 @@ const finL=layer();
 const drawFin=(()=>{
 const OW=320,OH=180;
 const oC=document.createElement('canvas');oC.width=OW;oC.height=OH;const oX=oC.getContext('2d'),oD=oX.createImageData(OW,OH),OUT=new Uint32Array(oD.data.buffer),
- SCN=new Uint32Array(OW*OH),SNAP=new Uint32Array(OW*OH);
-let T=SCN,finSnap=null,finTex=null,finSpr=null,finDrawn=-1,finFor=null;
+ SCN=new Uint32Array(OW*OH);
+let T=SCN,finTex=null,finSpr=null,finDrawn=-1,finFor=null;
 const C={K:0x010604,D0:0x03140b,D1:0x072b16,D2:0x0c5a2a,M:0x17a447,G:0x2bff66,L:0x9dffc0,W:0xf2fff6,RED:0xff2f55,PINK:0xff2a8a,BK:0x0a0f0d,BK1:0x19211e,BK2:0x2c3833,GR:0x8aa39a};
 const cl=v=>v<0?0:v>1?1:v,eOut=v=>1-(1-cl(v))**3,eIn=v=>cl(v)**3,eIO=v=>{v=cl(v);return v*v*(3-2*v)},eBack=v=>{const b=cl(v)-1;return 1+b*b*(2.7*b+1.7)},lerp=(a,b,k)=>a+(b-a)*k;
 const pk=c=>(0xff000000|(c&255)<<16|(c&0xff00)|(c>>16&255))>>>0;
@@ -1773,11 +1772,6 @@ function blit(tex,x,y,o={}){const s=grab(tex),{sx=1,sy=sx,rot=0,flip=1,ax=48,ay=
   if(a<1&&a<th(i,j))continue;const v=at(i,j);
   if(v>>>24>100){if(add)lite(i,j,sil!=null?sil:(v&255)<<16|(v&0xff00)|(v>>16&255),add);else T[j*OW+i]=sil!=null?sc:v}
   else if(e&&(at(i-1,j)>>>24>100||at(i+1,j)>>>24>100||at(i,j-1)>>>24>100||at(i,j+1)>>>24>100))T[j*OW+i]=ec}}
-// the loser breaks apart into its own pixels
-function shred(tex,x,y,sc,flip,k,seed,dx=0,dy=-90){const s=grab(tex);for(let v=0;v<s.h;v++)for(let u=0;u<s.w;u++){const c=s.p[v*s.w+u];if(c>>>24<=100)continue;
- const h=hash(u*1.7+seed,v*2.3),go=k*1.6-h*.6-(v/s.h)*.0,X=x+(u-48)*sc*flip,Y=y+(v-56)*sc;
- if(go<=0){box(X,Y,sc,sc,(c&255)<<16|(c&0xff00)|(c>>16&255));continue}
- if(go<1){const col=go<.18?C.W:go<.5?C.L:go<.75?C.G:C.M,w=go<.5?max(1,sc|0):1;box(X+dx*go+Math.sin(go*9+h*20)*8*go,Y+dy*go*(.4+h),w,w,col)}}}
 // ---- pixel text ----
 const txtC=new Map();
 function mask(str,size){const key=size+'|'+str;let m=txtC.get(key);if(m)return m;const c=document.createElement('canvas'),g=c.getContext('2d'),f=size+'px Pix, monospace';g.font=f;
@@ -1855,16 +1849,6 @@ function hero(a,b,k,x,y,sc,face=1,o={}){const tex=poseTex(a,b,k,o.flow??6,o.eyes
 const GW=(a,n)=>bsprite(0,a,n,false),giant=(a,n,x,y,sc,o={})=>blit(GW(a,n),x,y,{sx:sc,ax:180,ay:310,...o});
 const WARM=[];for(const[A,N]of[['emerge',20],['idle',12],['roar',20],['slam',20]])for(let j=0;j<N;j++)WARM.push([A,j]);
 // ---- the seven shots ----
-const shards=[];{const P=[],nx=8,ny=5;for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)P.push([i*OW/nx+(i&&i<nx?(hash(i,j)-.5)*30:0),j*OH/ny+(j&&j<ny?(hash(j,i+20)-.5)*24:0)]);
- for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c=a+nx+1,d=c+1;for(const t of(i+j)%2?[[a,b,c],[b,d,c]]:[[a,b,d],[a,d,c]])shards.push(t.map(k=>P[k]))}}
-function shatter(u){shards.forEach((s,j)=>{const mx=(s[0][0]+s[1][0]+s[2][0])/3,my=(s[0][1]+s[1][1]+s[2][1])/3,dx=mx-210,dy=my-105,d=Math.hypot(dx,dy)+1,delay=d/26,v=max(0,u-delay),sp=1.6+hash(j,4)*3.4,
-  X=mx+dx/d*sp*v,Y=my+dy/d*sp*v*.7+v*v*.1,rot=(hash(j,7)-.5)*v*.16,sc=max(.05,1-v*.016),ca=Math.cos(rot)*sc,sa=Math.sin(rot)*sc,fl=max(.15,Math.abs(Math.cos(v*(hash(j,8)-.5)*.35)));
-  if(v>42)return;const q=s.map(([a,b])=>{const u_=(a-mx)*fl,v_=b-my;return[X+u_*ca-v_*sa,Y+u_*sa+v_*ca]});
-  const[[x1,y1],[x2,y2],[x3,y3]]=q,D=(y2-y3)*(x1-x3)+(x3-x2)*(y1-y3);if(Math.abs(D)<1)return;
-  for(let y=max(0,Math.floor(min(y1,y2,y3)));y<min(OH,max(y1,y2,y3)+1);y++)for(let x=max(0,Math.floor(min(x1,x2,x3)));x<min(OW,max(x1,x2,x3)+1);x++){
-   const a=((y2-y3)*(x+.5-x3)+(x3-x2)*(y+.5-y3))/D,b=((y3-y1)*(x+.5-x3)+(x1-x3)*(y+.5-y3))/D,c=1-a-b;if(a<0||b<0||c<0)continue;
-   const sx=min(OW-1,max(0,a*s[0][0]+b*s[1][0]+c*s[2][0]|0)),sy=min(OH-1,max(0,a*s[0][1]+b*s[1][1]+c*s[2][1]|0));
-   T[y*OW+x]=u>1&&min(a,b,c)<.035?pk(j%3?C.G:C.W):SNAP[sy*OW+sx]}})}
 // one cut: which pose, which way, where the blade goes
 const CUTA=j=>[.35,2.75,-.5,3.6,1.25,-1.9,.05,3.2,-1.1,2.2,.7,-2.6,1.6,-.15,2.95,-.85,4.3,.5][j];
 function paint(t,o){
@@ -1872,22 +1856,18 @@ function paint(t,o){
  const foeTex=(k=0)=>sprite(o.pal,'hurt',((t>>3)+k)&7),foe=(x,y,sc,p={})=>blit(foeTex(p.k||0),x,y,{sx:sc,ay:56,flip:-1,edge:C.K,...p});
  if(t<110){ // 1. blackout, login, the eyes open
   box(0,0,OW,OH,C.K);const u=t-24,lit=u>=0;
-  if(lit){glow(226,70,150,C.D2,.55+.1*Math.sin(t*.3),110);rain(t,3.2,cl(u/20)*.8)}else rain(t,1.2,.25);
-  const push=eOut(t/110),rec=lit&&u<10?(1-u/10)*6:0;
-  portrait(226+rec,72-push*3,5.4+push*.7+(lit&&u<6?(6-u)*.12:0),lit,lit?min(1,.4+u/5):t>14&&t%4<2?.25:0,t,lit&&u<16?(1-u/16):0);
-  if(lit){ring(232,84,u*11,u*7,C.W,max(1,4-u/5),1-u/30);ring(232,84,u*7,u*4.5,C.G,2,1-u/36);burst(232,84,u,{n:70,sp:9,drag:.9,g:.04,life:34,seed:3,streak:3});
-   if(u<34&&u%4<2)for(let n=0;n<3;n++){const q=hash(n,t>>1)*TAU;bolt(226+Math.cos(q)*30,72+Math.sin(q)*36,226+Math.cos(q)*95,72+Math.sin(q)*80,t+n*9,C.W,C.G,9)}
-   embers(u,46,9,130,0,190,OH,1.7)}
-  // terminal
-  const open=eBack(t/10),w=118*cl(open),h=52*cl(open),X=14,Y=50;
-  if(t>2){box(X-1,Y-1,w+2,h+2,C.K);box(X,Y,w,h,C.G);box(X+1,Y+9,w-2,h-10,C.D0);if(t>9){text('root@ewsmash',X+4,Y+5,10,C.K,{ax:0,line:null});box(X+w-8,Y+2,5,5,C.K);
-    const cmd='sudo delete /opponent',n=max(0,(t-20)/2.3|0);text('> '+cmd.slice(0,n)+(t>>3&1?'_':''),X+5,Y+19,10,C.W,{ax:0});
-    if(t>48)text('pid 0  scanning...',X+5,Y+29,10,C.M,{ax:0});if(t>62)box(X+5,Y+46,(w-12)*cl((t-62)/14),2,C.G)}}
-  if(t>76){const v=t-76;text('ACCESS GRANTED',X+59,Y+39,v<6?20:10,v%6<3&&v<18?C.W:C.G,{sx:v<4?1+(4-v)*.12:1});burst(X+59,Y+39,v,{n:26,sp:5,life:18,seed:8})}
+  if(lit){glow(160,70,170,C.D2,.55+.1*Math.sin(t*.3),120);rain(t,3.2,cl(u/20)*.8)}else rain(t,1.2,.25);
+  const push=eOut(t/110),rec=lit&&u<10?(1-u/10)*6:0,beat=lit&&u>20?max(0,1-(u%18)/6):0;
+  if(lit&&u>16){const g=eOut((u-16)/60);for(let j=0;j<11;j++){const q=j*TAU/11+.25,r=60+g*150+beat*8;bolt(160+Math.cos(q)*44,80+Math.sin(q)*50,160+Math.cos(q)*r,80+Math.sin(q)*r*.75,j*13+5,C.L,C.M,8)}
+   if(beat>0)ring(160,84,(u%18)*14,(u%18)*10,C.G,2,beat)}
+  portrait(160+rec,72-push*3,5.4+push*.7+beat*.15+(lit&&u<6?(6-u)*.12:0),lit,lit?min(1,.4+u/5):t>14&&t%4<2?.25:0,t,lit&&u<16?(1-u/16):0);
+  if(lit){ring(166,84,u*11,u*7,C.W,max(1,4-u/5),1-u/30);ring(166,84,u*7,u*4.5,C.G,2,1-u/36);burst(166,84,u,{n:70,sp:9,drag:.9,g:.04,life:34,seed:3,streak:3});
+   if(u<34&&u%4<2)for(let n=0;n<3;n++){const q=hash(n,t>>1)*TAU;bolt(160+Math.cos(q)*30,72+Math.sin(q)*36,160+Math.cos(q)*95,72+Math.sin(q)*80,t+n*9,C.W,C.G,9)}
+   embers(u,60,9,20,0,280,OH,1.7)}
   // charge up: everything is pulled into him before the cut
-  if(t>86){const v=(t-86)/24;for(let j=0;j<60;j++){const q=hash(j,2)*TAU,r=(1-((v*2+hash(j,3))%1))*170+14;line(232+Math.cos(q)*r,86+Math.sin(q)*r*.7,232+Math.cos(q)*(r+14*v),86+Math.sin(q)*(r+14*v)*.7,j%3?C.G:C.W)}glow(232,86,30+v*90,C.G,v*.8)}
+  if(t>86){const v=(t-86)/24;for(let j=0;j<60;j++){const q=hash(j,2)*TAU,r=(1-((v*2+hash(j,3))%1))*170+14;line(166+Math.cos(q)*r,86+Math.sin(q)*r*.7,166+Math.cos(q)*(r+14*v),86+Math.sin(q)*(r+14*v)*.7,j%3?C.G:C.W)}glow(166,86,30+v*90,C.G,v*.8)}
   if(lit&&u<10){cam.sh=(10-u)*.8;cam.ab=(10-u)*.5|0}if(u>=0&&u<2)cam.flash=1-u*.4;
-  cam.z=1+eIn((t-92)/18)*.35;cam.x=160+eIn((t-92)/18)*44;
+  cam.z=1+eIn((t-92)/18)*.35;
  }else if(t<FIN_CUTS){ // 2. the Supreme Administrator tears up out of the floor
   const u=t-FIN_RISE,roar=t>=190,hz=128;
   sky([C.K,C.D0,C.D1,C.D2],0,hz);towers(t,hz,-u*.25);rain(t,2.4,.6,24);
@@ -2022,7 +2002,6 @@ function paint(t,o){
    if(u<132)blit(foeTex(),x,y,{sx:(1-k*.7)*(1+k*2),sy:(1-k*.7)*(1-k*.6),rot:ang,ay:56,edge:C.W});
    if(u%3<2)for(let j=0;j<3;j++)bolt(70,108,x,y,u*3+j,C.W,C.G,6+j*3);
    hero('coil','cast',eBack(u/12),50,172,2,1,{edge:C.G,flow:15+Math.sin(t*.2)*4});glow(96,104,20+Math.sin(t*.5)*4,C.G,.8);ring(94,104,9+t%6,9+t%6,C.W,1,.7);
-   text('COMPRESSING',206,150,20,u>100?C.RED:C.G);box(146,162,120,5,C.D1);box(146,162,120*min(1,v*1.04),5,u>100?C.RED:C.G);text(min(100,v*104|0)+'%',290,164,20,C.W);
    cam.sh=v*v*3;cam.ab=v*3|0;cam.z=1+v*.1;cam.x=160+v*12
   }else{const k=u-138; // collapse, one held beat of nothing, then the nova
    if(k<6){const r=40*(1-k/6);box(0,0,OW,OH,k<3?C.K:C.W);ring(hx,hy,r,r,k<3?C.W:C.K,3);blade(hx-200*(k/6),hy,hx+200*(k/6),hy,4,k<3?C.W:C.K)}
@@ -2058,13 +2037,14 @@ function paint(t,o){
     // twin helix wrapping the beam
     for(let s=0;s<2;s++)for(let y=0;y<gy;y+=2){const q=y*.075-t*.38+s*Math.PI;if(Math.cos(q)>-.2)box(bx+Math.sin(q)*w*1.45-1,y,3,2,Math.cos(q)>.5?C.W:C.G)}
     for(let j=0;j<34;j++){const y=((hash(j,3)*200+t*13)%200)-30;box(bx+(hash(j,6)-.5)*w*1.7,y,1,14,j%2?C.W:C.K)}
-    if(hit<0){shred(foeTex(),bx,gy-24,1,-1,cl((fire-10)/46),5,(hash(1,t>>2)-.5)*30,-110);if(fire<20)foe(bx,gy-24,1,{a:1-(fire-6)/14,sil:C.K})}
+    if(hit<0){const j_=(hash(t,4)-.5)*7,fl=(t>>2)%3;foe(bx+j_,gy-24+eOut(fire/30)*6,1,{rot:(hash(t>>1,8)-.5)*.7,sil:fl==0?C.K:null,edge:fl==1?C.W:C.RED,sx:1.12,sy:.88});
+     for(let n=0;n<9;n++){const q=Math.PI+n*Math.PI/8,r=min(1,fire/30)*(40+hash(n,2)*50);bolt(bx,gy+1,bx+Math.cos(q)*r,gy+1-Math.sin(q)*r*.22,n*19+2,C.L,C.K,4)}
+     rubble(bx,gy,(t*1.0)%24,9,(t/24|0)+300,3.4,.14,24)}
     for(let j=0;j<4;j++){const k=((t*.05+j/4)%1);ring(bx,gy,w+k*110,(w+k*110)*.18,k<.4?C.W:C.G,max(1,4-k*4),1-k)}
     for(let n=0;n<3;n++){const a=(t+n*7)%18;burst(bx,gy,a,{n:18,sp:6,dir:-Math.PI/2,spread:3,g:.22,life:18,seed:((t+n*7)/18|0)+n*40,streak:3})}
     for(let j=0;j<18;j++){const k=((t*.022+hash(j,8))%1),x=bx+(j-9)*13+Math.sin(j)*6,y=gy-k*80*(.4+hash(j,9)),r=1+hash(j,4)*3;poly([x-r,y,x,y-r,x+r,y,x,y+r],C.D1);px(x,y-r,C.G)}
     if(t%5<3)for(const d of[-1,1])bolt(bx+d*w,30+hash(t,d+3)*80,bx+d*(w+60),gy,t+d*5,C.W,C.G,11);
     hero('raise','command',eBack(fire/8),136-min(10,fire*.3),gy+16,1,1,{edge:C.W,flow:18});
-    if(fire>=20){box(0,16,OW,28,C.K,.75);slam('PERMISSION REVOKED',160,30,30,fire-20,C.RED,0x9a0024,1)}
     if(hit>=0){ // the final blow
      if(hit<8){const flip=(hit>>1)&1;cam.inv=flip;speed(bx,gy-24,t,60,44,flip?C.K:C.W,C.G)}
      for(let j=0;j<3;j++){const d=hit-j*3;if(d>0)ring(bx,gy-24,d*16,d*16,j?C.G:C.W,max(1,9-d/3),1-d/30)}
@@ -2075,16 +2055,64 @@ function paint(t,o){
   }
  }
  return cam}
-// after the screen breaks: only he is left
-function after(t){const u=t-FIN_BREAK,hz=146;
- sky([C.K,C.K,C.D0,C.D1],0,hz);stars(t,.25,60);towers(t,hz,u*.1);floor(t,hz,.3);
- glow(160,92,110,C.D2,cl(u/30));for(const[r,n,sp]of[[70,6,.006],[54,4,-.01]])ngon(160,88,r*eOut((u-8)/40),n,t*sp,C.D2,1);
- giant('idle',(t/8|0)%12,160,186,.5,{a:.55*cl((u-14)/30),sil:C.D1,edge:C.M});
- glow(160,160,44,C.G,.6,10);hero('land','back',eIO((u-22)/30),160,166,u>8?1:1,1,{sx:2,sy:2,edge:C.G,flow:12+Math.sin(t*.1)*6});
- embers(t,54,33,0,0,OW,OH,.9);
- for(let j=0;j<40;j++){const v=u*(.5+hash(j,2));const y=(hash(j,3)*120+v)%170;box(hash(j,4)*OW+Math.sin(u*.04+j)*6,y,1+(j%7==0),1+(j%7==0),j%3?C.M:C.L)}
- if(u>=30){slam('OVERRIDE',160,34,40,u-30,C.G,C.M,3);const l=eOut((u-56)/14)*96;box(160-l,52,l*2,1,C.G);box(160-l*.7,54,l*1.4,1,C.D2)}
- if(u>=62){const s='USER REMOVED.';text(s.slice(0,(u-62)/2|0),160,63,20,C.RED,{c2:0x9a0024})}}
+// finale: one last punch through them, then the ground gives way
+function finale(t,o){const u=t-FIN_BREAK,gy=136,px_=236,
+ cam={x:160,y:90,z:1,sh:0,ab:0,inv:0,flash:u<10?1-u/10:0,fc:C.W},
+ foe=(x,y,p={})=>blit(sprite(o.pal,'hurt',(t>>3)&7),x,y,{sx:2,ay:56,flip:-1,edge:C.K,...p}),
+ world=(heat)=>{sky([C.K,C.K,C.D0,heat?C.D2:C.D1],0,gy);stars(t,.3,50);towers(t,gy,0);floor(t,gy,.4)},
+ crater=(k)=>{if(k<=0)return;const w=92*k;poly([px_-w,gy,px_-w*.7,gy+13*k,px_-w*.2,gy+22*k,px_+w*.35,gy+18*k,px_+w*.8,gy+9*k,px_+w,gy],C.K);
+  for(let j=0;j<13;j++){const x=px_-w+j*w/6,h=(5+hash(j,3)*14)*k*(.4+Math.abs(j-6)/8);poly([x-7,gy+2,x+(j-6)*1.6,gy-h,x+7,gy+2],C.D1);line(x-7,gy+2,x+(j-6)*1.6,gy-h,C.G);line(x+(j-6)*1.6,gy-h,x+7,gy+2,C.D2)}
+  for(let j=0;j<12;j++){const q=j*Math.PI/11;bolt(px_+Math.cos(q)*w*.6,gy+4,px_+Math.cos(q)*w*2,gy+6+Math.sin(q)*30,j*7+90,j%2?C.L:C.G,C.D2,6)}};
+ if(u<40){ // they come up out of the beam's hole, he winds up
+  const k=eOut(u/36),w=cl((u-8)/30);world(false);crater(.55);
+  for(let j=0;j<16;j++)puff(px_+(j-8)*9,gy-u*.7*hash(j,2)-4,5+u*.22+hash(j,5)*5,C.D1,C.M,1-u/52);
+  foe(px_+Math.sin(u*.12)*3,lerp(132,64,k),{rot:-.4-u*.035});
+  hero('stand','coil',eBack(u/22),66,156,2,1,{edge:C.G,flow:6+w*10});
+  for(let j=0;j<46;j++){const q=hash(j,3)*TAU,r=(1-((u*.06+hash(j,4))%1))*90*w+8;line(40+Math.cos(q)*r,86+Math.sin(q)*r,40+Math.cos(q)*(r+9*w),86+Math.sin(q)*(r+9*w),j%3?C.G:C.W)}
+  glow(40,86,10+w*26+Math.sin(u)*3,C.G,w);if(u>24)speed(px_,68,t,40,70,C.D2,C.M,cl((u-24)/12));
+  cam.z=1+eIn((u-22)/18)*.14;cam.x=160-eIn((u-22)/18)*20;cam.sh=w*2.5
+ }else if(u<52){ // the leap: one smear straight through
+  const k=eIn((u-40)/12),x=lerp(66,196,k),y=lerp(156,108,k);world(false);crater(.55);
+  speed(px_,68,t,54,56,C.D2,C.G);foe(px_,68,{rot:-1.8,edge:C.W});
+  blade(30,176,x+34,y-44,44*cl(k*2+.2),C.D2,1,.85);blade(50,166,x+36,y-46,28*cl(k*2+.2),C.G,1,.88);blade(70,154,x+38,y-47,10,C.W,1,.9);
+  for(let g=3;g>=1;g--)hero('coil','strike',1,lerp(66,x,1-g*.2),lerp(156,y,1-g*.2),2,1,{sil:g>1?C.M:C.L,a:1-g*.2,stretch:1.35,squash:.85,flow:18});
+  hero('coil','strike',eOut((u-40)/5),x,y,2,1,{edge:C.W,stretch:1.45,squash:.82,flow:18});cam.sh=3;cam.ab=2
+ }else if(u<62){ // contact: two-tone impact frames
+  const flip=((u-52)>>1)&1,bg=flip?C.W:C.K,ink=flip?C.K:C.W;box(0,0,OW,OH,bg);speed(px_,70,t,64,30,ink,C.G);
+  for(let j=0;j<12;j++){const q=j*TAU/12+.2;bolt(px_,70,px_+Math.cos(q)*200,70+Math.sin(q)*140,j+flip*17,ink,C.G,16,2)}
+  blade(px_-250,70+120,px_+110,70-53,24-(u-52)*2,ink);foe(px_,70,{sil:ink,edge:C.G,rot:-1.9,sx:2.3,sy:1.7});
+  hero('strike','thru',.2,200,118,2,1,{sil:ink,edge:C.G,flow:18,stretch:1.15});cam.z=1.1+(u-52)*.008;cam.sh=7;cam.ab=4;if(u==52)cam.flash=1
+ }else if(u<80){ // they are driven down, he carries through
+  const v=u-52,k=eIn((v-10)/18),fx_=lerp(px_,px_+4,k),fy=lerp(70,136,k);world(true);crater(.55);
+  for(let j=0;j<3;j++){const d=v-10-j*3;if(d>0)ring(px_,70,d*(16-j*3),d*(16-j*3),j?C.G:C.W,max(1,7-d/3),1-d/18)}
+  burst(px_,70,v-10,{n:90,sp:11,drag:.9,g:.1,life:20,seed:410,streak:4,size:2});
+  blade(fx_-6,fy-110*cl(k*3),fx_,fy,34,C.M,1,.85);blade(fx_-3,fy-80*cl(k*3),fx_,fy,14,C.W,1,.88);
+  for(let g=2;g>=1;g--)foe(lerp(px_,fx_,1-g*.25),lerp(70,fy,1-g*.25),{sil:C.M,a:.55,rot:-1.9-k*2});
+  foe(fx_,fy,{rot:-1.9-k*2.4,sx:2-k*.4,sy:2+k*.7,edge:C.W});
+  hero('strike','thru',eOut(v/12),200+v*.5,118+v*v*.02,2,1,{edge:C.G,flow:18});cam.sh=v<10?6:3;cam.ab=v<14?3:1
+ }else{ // impact with the ground, then the wreckage
+  const v=u-80,open=eOut(v/6),settle=cl((v-6)/40);
+  world(v<30);glow(px_,gy,150+v*4,C.G,cl(1-v/34),90);
+  const h=190*eOut(v/7)*(1-cl((v-10)/22));
+  if(h>2)for(let j=-5;j<=5;j++)blade(px_+j*13,gy+6,px_+j*34,gy-h*(1-Math.abs(j)*.13),24-Math.abs(j)*3,j%2?C.M:Math.abs(j)<2?C.W:C.G);
+  crater(open);
+  for(let j=0;j<22;j++){const k=cl(v/55);puff(px_+(j-11)*(5+k*9),gy-4-Math.abs(Math.sin(j*2.3))*k*36-hash(j,7)*k*24,6+k*13,C.D1,j%3?C.D2:C.M,(1-cl((v-22)/46))*.95)}
+  for(let j=0;j<6;j++){const d=v-j*2.5;if(d>0)ring(px_,gy+5,d*(17-j),d*(4.6-j*.35),j%2?C.W:C.G,max(1,8-d/4),1-d/26)}
+  rubble(px_,gy,v*1.15,42,511,5,.15,80);rubble(px_,gy+4,v*1.5,26,733,3.4,.2,70);
+  burst(px_,gy,v,{n:170,sp:12,dir:-Math.PI/2,spread:3.2,g:.2,drag:.95,life:44,seed:520,streak:4,size:2});
+  const bounce=v<20?Math.sin(cl(v/20)*Math.PI)*16:0;if(v>5)foe(px_+6,gy+7-bounce,{rot:-Math.PI/2-(v<20?(1-v/20)*.9:0),edge:C.G});
+  {const w=96*open;for(let j=0;j<15;j++){const x=px_-w+j*w/7,e=Math.abs(j-7)/7,y=gy+17+(1-e*e)*9,h=(6+hash(j,9)*12)*open*(.6+e*.6),tip=x+(j-7)*1.3;
+    poly([x-9,y+14,tip,y-h,x+9,y+14],C.BK);line(x-9,y+4,tip,y-h,j%3?C.M:C.G);line(tip,y-h,x+9,y+4,C.D2)}box(px_-w,gy+34,w*2,OH,C.K)}
+  if(settle>0){embers(t,44,71,px_-90,20,180,130,.8);for(let j=0;j<3;j++){const a=(v+j*9)%27;burst(px_-40+j*40,gy+2,a,{n:6,sp:3,dir:-Math.PI/2,spread:1.6,g:.2,life:20,seed:(v/27|0)*9+j,streak:2})}
+   if((t>>3)%3==0)bolt(px_-30,gy+2,px_+34,gy-18,t>>2,C.W,C.G,7)}
+  // he drops in and lands, then stands over what is left
+  const d=cl((v-8)/14),hx=lerp(186,70,eOut((v-8)/16)),hy=lerp(96,156,eIn(d))-Math.sin(d*Math.PI)*34;
+  if(v<22)hero('thru','tuck',d,hx,hy,2,1,{edge:C.G,flow:18});
+  else{const s=cl((v-34)/16);hero('land','stand',eIO(s),70,156,2,1,{edge:C.G,flow:14-s*6+Math.sin(t*.1)*4,squash:v<27?.82:1,stretch:v<27?1.15:1});
+   if(v<36)for(let j=0;j<8;j++)puff(70+(j-4)*(9+(v-22)),156,4+(v-22)*.4,C.D2,C.M,1-(v-22)/14)}
+  cam.sh=max(0,12-v*.3);cam.ab=v<12?4:0;if(v<2)cam.flash=1;cam.z=1+(1-settle)*.04+settle*.06;cam.y=90+settle*6
+ }
+ return cam}
 // camera, glitch and colour effects are applied to whole pixels
 function post(cam,t){const sh=calm?0:cam.sh,ab=calm?0:Math.round(cam.ab),ox=Math.round((hash(t,1)-.5)*sh*2),oy=Math.round((hash(t,2)-.5)*sh*2),z=cam.z;
  const inv=!calm&&cam.inv,fa=calm?0:cl(cam.flash),fr=cam.fc>>16&255,fg=cam.fc>>8&255,fb=cam.fc&255;
@@ -2094,17 +2122,13 @@ function post(cam,t){const sh=calm?0:cam.sh,ab=calm?0:Math.round(cam.ab),ox=Math
   if(inv)v=(v^0xffffff)>>>0;
   if(fa>0&&fa>=th(x,y)*.999)v=pk(cam.fc);else if(fa>0){const k=fa*.6;v=(0xff000000|((v>>16&255)+(fb-(v>>16&255))*k)<<16|((v>>8&255)+(fg-(v>>8&255))*k)<<8|((v&255)+(fr-(v&255))*k))>>>0}
   OUT[y*OW+x]=v}}}
-function drawFin(){const n=fin;finL.visible=!!n&&mode=='play';if(!finL.visible){finDrawn=-1;finFor=null;finSnap=null;return}
+function drawFin(){const n=fin;finL.visible=!!n&&mode=='play';if(!finL.visible){finDrawn=-1;finFor=null;return}
  const{o,t}=n;
  if(!finSpr){finTex=PIXI.Texture.from(oC,{scaleMode:PIXI.SCALE_MODES.NEAREST});finSpr=finL.addChild(new PIXI.Sprite(finTex));finSpr.scale.set(1280/OW,720/OH)}
  // build the giant's frames and the hero poses a few at a time while the console types
  if(t<50){for(let j=0;j<2;j++){const w=WARM[t*2+j];if(w)bsprite(0,w[0],w[1],false)}const k=Object.keys(KP);if(k[t-1])poseTex(k[t-1],k[t-1],1,18,1)}
  if(t==finDrawn&&n==finFor)return;finDrawn=t;finFor=n;
- let cam;
- if(t<FIN_BREAK){T=SCN;cam=paint(t,o)}
- else{ if(finSnap!==n){T=SCN;const c_=paint(FIN_BREAK-24,o);post(c_,FIN_BREAK-24);SNAP.set(OUT);finSnap=n}
-  T=SCN;after(t);const u=t-FIN_BREAK;if(u<54){shatter(u);burst(210,105,u,{n:90,sp:10,drag:.93,g:.08,life:40,seed:300,streak:4})}
-  cam={x:160,y:90,z:1,sh:max(0,7-u*.4),ab:u<8?3:0,inv:0,flash:u<8?1-u/8:u>=30&&u<34?.35:0,fc:C.W}}
+ T=SCN;const cam=t<FIN_BREAK?paint(t,o):finale(t,o);
  post(cam,t);
  // letterbox, then dissolve back into the fight one dither step at a time
  T=OUT;const bar=Math.round(12*eOut(t/14)*cl((FIN_END-t)/14));box(0,0,OW,bar,0);box(0,OH-bar,OW,bar,0);if(bar>1){box(0,bar,OW,1,C.D2);box(0,OH-bar-1,OW,1,C.D2)}
