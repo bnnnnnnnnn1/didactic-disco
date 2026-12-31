@@ -97,10 +97,26 @@ const DIAL=6000,uid=()=>Math.random().toString(36).slice(2,10);
 class Emitter{constructor(){this.h={}}on(e,f){(this.h[e]||=[]).push(f)}emit(e,a){for(const f of this.h[e]||[])f(a)}}
 class Conn extends Emitter{
   constructor(peer,to,cid){super();Object.assign(this,{owner:peer,peer:to,to,cid,open:false,dead:false})}
-  send(d){if(this.open)this.owner.post({k:'data',to:this.to,c:this.cid,d})}
+  // inputs and pings go both directly (WebRTC) and through the server; whichever lands first wins
+  send(d){if(!this.open)return;
+    if(d.t=='ping'&&this.dialer&&!this.pc)this.rtc();
+    if((d.t=='i'||d.t=='ping'||d.t=='pong')&&this.dc?.readyState==='open')try{this.dc.send(JSON.stringify(d))}catch(e){}
+    this.owner.post({k:'data',to:this.to,c:this.cid,d})}
+  signal(d){this.owner.post({k:'rtc',to:this.to,c:this.cid,d})}
+  rtc(){if(!window.RTCPeerConnection)return;
+    const pc=this.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+    const dc=this.dc=pc.createDataChannel('fast',{negotiated:true,id:0,ordered:false,maxRetransmits:0});
+    dc.onmessage=e=>{if(!this.dead)try{this.emit('data',JSON.parse(e.data))}catch(x){console.error(x)}};
+    pc.onicecandidate=e=>{if(e.candidate&&!this.dead)this.signal({ice:e.candidate})};
+    this.q=Promise.resolve();
+    if(this.dialer)this.q=pc.setLocalDescription().then(()=>this.signal({sdp:pc.localDescription})).catch(()=>{})}
+  onSignal(d){if(!this.pc)this.rtc();const pc=this.pc;if(!pc||!d)return;
+    this.q=this.q.then(async()=>{
+      if(d.sdp){await pc.setRemoteDescription(d.sdp);if(d.sdp.type=='offer'){await pc.setLocalDescription();this.signal({sdp:pc.localDescription})}}
+      else if(d.ice)await pc.addIceCandidate(d.ice)}).catch(()=>{})}
   up(){if(this.open||this.dead)return;this.open=true;this.emit('open')}
   close(remote){if(this.dead)return;if(!remote)this.owner.post({k:'close',to:this.to,c:this.cid});
-    this.dead=true;this.open=false;this.owner.conns.delete(this.cid);this.emit('close')}
+    this.dead=true;this.open=false;this.pc?.close();this.owner.conns.delete(this.cid);this.emit('close')}
 }
 window.Peer=class extends Emitter{
   constructor(id){super();this.id=id;this.conns=new Map;this.destroyed=false;this.open=false;this.reconnect()}
@@ -115,7 +131,7 @@ window.Peer=class extends Emitter{
   destroy(){if(this.destroyed)return;for(const c of[...this.conns.values()])c.close();this.destroyed=true;this.open=false;this.ws.close()}
   disconnect(){this.post({k:'release'});this.open=false}
   post(m){if(this.ws.readyState===1)this.ws.send(JSON.stringify(m))}
-  connect(to){const c=new Conn(this,to,uid());this.conns.set(c.cid,c);this.post({k:'open',to,c:c.cid});
+  connect(to){const c=new Conn(this,to,uid());c.dialer=true;this.conns.set(c.cid,c);this.post({k:'open',to,c:c.cid});
     setTimeout(()=>{if(!c.open&&!c.dead)this.fail(c)},DIAL);return c}
   fail(c){c.close();this.emit('error',{type:'peer-unavailable',message:'Could not connect to peer '+c.to})}
   recv(m){
@@ -128,7 +144,7 @@ window.Peer=class extends Emitter{
     if(m.k=='open'){if(c)return;c=new Conn(this,m.f,m.c);this.conns.set(m.c,c);this.emit('connection',c);
       this.post({k:'ack',to:m.f,c:m.c});return c.up()}
     if(!c||c.to!==m.f)return;
-    if(m.k=='gone')this.fail(c);else if(m.k=='ack')c.up();else if(m.k=='data')c.emit('data',m.d);else if(m.k=='close')c.close(true);
+    if(m.k=='gone')this.fail(c);else if(m.k=='ack')c.up();else if(m.k=='data')c.emit('data',m.d);else if(m.k=='close')c.close(true);else if(m.k=='rtc')c.onSignal(m.d);
   }
 };
 })();
@@ -2401,6 +2417,7 @@ const rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(
 function seeded(fn){const real=Math.random;Math.random=net.rng;try{fn()}finally{Math.random=real}}
 function begin(m){Object.assign(net,{live:true,names:m.names,ep:m.ep,d:m.d,f:0,sent:m.d,rng:rng(m.seed),in:[{},{}],sum:{},wait:0,counted:false,rm:false,theirRm:false,ready:false,theirReady:false});
  for(let i=0;i<m.d;i++)net.in[0][i]=net.in[1][i]=0;
+ for(const e of net.early||[])if(e.ep===m.ep)net.in[1-net.me][e.f]=e.m;net.early=[];
  pick[0]=m.picks[0];pick[1]=m.picks[1];mapPick=m.map;mapI=0;frame=0;NH=[0,0];NP=[0,0];for(const k in P)delete P[k];
  played(net.id,net.theirName);$('fp').hidden=true;
  seeded(start);status('');document.activeElement?.blur();c.focus()}
@@ -2426,7 +2443,7 @@ function onPong(s){const a=net.pings||(net.pings=[]);a.push(performance.now()-s)
  net.ms=[...a].sort((x,y)=>x-y)[a.length>>1]|0;net.lag=max(2,min(12,Math.ceil(net.ms/33)+1))}
 function onData(m){if(!net)return;net.heard=Date.now();
  if(m.t=='ping')send({t:'pong',s:m.s});
- else if(m.t=='pong')onPong(m.s);
+ else if(m.t=='pong'){if(!(m.s<=net.lastPong)){net.lastPong=m.s;onPong(m.s)}}
  else if(m.t=='bye')leave(net.theirName+' left');
  else if(m.t=='away')net.away=!!m.v;
  else if(m.t=='say'){if(SAY.includes(m.s))bubble(net.theirName+': '+m.s)}
@@ -2436,6 +2453,7 @@ function onData(m){if(!net)return;net.heard=Date.now();
  else if(m.t=='ready'){net.theirReady=!!m.v;if(m.v)sfx('fighter_lock_in',640,.4)}
  else if(m.t=='map'){if(net.me==1){mapPick=m.m;newMap();sfx('map_change',640,.48,.96)}}
  else if(m.t=='lobby')lobby();
+ else if(m.t=='i'&&m.ep>(net.ep||0))(net.early||=[]).push(m); // direct link can beat the 'go' message
  else if(m.ep!==net.ep)return;
  else if(m.t=='rm'){net.theirRm=true;if(!net.rm)sfx('menu_select');tryRematch()}
  else if(m.t=='i')net.in[1-net.me][m.f]=m.m;
