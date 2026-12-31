@@ -103,6 +103,7 @@ body,button,input{font-family:Pix,monospace;font-variant-ligatures:none}
 @media(max-height:520px){.sh{padding:4px 10px}#net .st button{padding:7px 10px}#shop .stall>p{display:none}}
 #net #modes #invb{text-align:center}#net .item button{opacity:1;cursor:pointer;width:100%;font-size:11px;padding:4px}#net .item button:disabled{opacity:.5;cursor:default}
 .item.on{box-shadow:0 0 0 3px #7dff5a inset}
+.item canvas.art{width:100%;height:112px;object-fit:contain;background:radial-gradient(#3a2170,#0a0418);border-radius:6px}.item.tall:has(canvas){height:218px}
 </style>
 <div id="net"><button id="fb">Friends</button>
 <div id="fp" class="glass" role="dialog" aria-label="Friends" hidden><div class="r"><h2>Friends</h2><button id="x" class="no" aria-label="Close">X</button></div>
@@ -3057,28 +3058,70 @@ const paint=()=>document.querySelectorAll('.bal').forEach(b=>b.textContent=coins
 window.ewAward=won=>{coins+=won?50:20;save()};
 // ---- effects (only on the fighter you control) ----
 const mine=f=>f===F[net?.me||0],worn=(f,slot)=>mine(f)?inv.eq[slot]:null,hsv=h=>[0xff4d6d,0xffa531,0xffe93b,0x5dff6a,0x45c8ff,0xb06cff][h%6];
-const star=(g,x,y,n,R,r,a)=>g.drawPolygon(Array.from({length:n*2},(_,k)=>{const q=a+k*Math.PI/n,d=k%2?r:R;return[x+Math.cos(q)*d,y+Math.sin(q)*d]}).flat());
 window.cosKO=f=>worn(f,'ko');
-window.cosBoom=(g,p)=>{const u=p.t/p.life,al=Math.max(0,1-u*u),x=Math.max(60,Math.min(1220,p.x)),y=Math.max(60,Math.min(660,p.y));g.lineStyle(0);
- if(p.cos=='confetti')for(let j=0;j<70;j++){const a=j*2.4,d=(60+j*37%260)*Math.sqrt(u);g.beginFill(hsv(j),al).drawRect(x+Math.cos(a)*d,y+Math.sin(a)*d+u*u*220,6+j%3*4,6).endFill()}
- if(p.cos=='splat'){g.beginFill(0x45e01c,al).drawCircle(x,y,70*Math.min(1,u*6)).endFill();for(let j=0;j<22;j++){const a=j*2.4,d=(70+j*53%170)*Math.min(1,u*4);g.beginFill(j%3?0x7dff3a:0x2b9e12,al).drawCircle(x+Math.cos(a)*d,y+Math.sin(a)*d+u*u*(80+j*5),8+j%5*5).endFill()}}
- if(p.cos=='hole'){const R=130*Math.sin(Math.PI*Math.min(1,u));for(let j=0;j<40;j++){const d=(1-(u*2+j/40)%1)*260,a=j*2.4+d*.03+u*9;g.beginFill(j%2?0xb06cff:0xffffff,al).drawCircle(x+Math.cos(a)*d,y+Math.sin(a)*d,5).endFill()}g.lineStyle(14,0xb06cff,al).beginFill(0x05000c,al).drawCircle(x,y,R*.6).endFill().lineStyle(5,0xffffff,al).drawEllipse(x,y,R*1.4,R*.3).lineStyle(0)}};
-window.cosShield=(f,g,r)=>{const id=worn(f,'shield');if(!id||f.hide)return false;const x=f.x,y=f.y-50,t=frame*.05,hexAt=(X,Y,R,a)=>g.drawPolygon([0,1,2,3,4,5].flatMap(k=>[X+Math.cos(k*TAU/6+a)*R,Y+Math.sin(k*TAU/6+a)*R]));
- if(id=='hex'){g.lineStyle(6,0x45c8ff,.95).beginFill(0x45c8ff,.2);hexAt(x,y,r,t*.3);g.endFill().lineStyle(3,0xffffff,.6);for(let k=0;k<6;k++)hexAt(x+Math.cos(k*TAU/6-t)*r*.55,y+Math.sin(k*TAU/6-t)*r*.55,r*.24,0)}
- if(id=='flame'){g.lineStyle(5,0xff7a1a,.9).beginFill(0xff3b00,.18).drawCircle(x,y,r).endFill().lineStyle(0);for(let k=0;k<16;k++){const a=k*TAU/16+t,h=14+Math.sin(frame*.3+k*2)*9;g.beginFill(k%2?0xffd23f:0xff5a14,.95).drawPolygon([x+Math.cos(a-.16)*r,y+Math.sin(a-.16)*r,x+Math.cos(a+.1)*(r+h),y+Math.sin(a+.1)*(r+h),x+Math.cos(a+.16)*r,y+Math.sin(a+.16)*r]).endFill()}}
- if(id=='aegis'){g.lineStyle(9,0xffc62e,1).beginFill(0xffe680,.22).drawCircle(x,y,r).endFill().lineStyle(3,0xffffff,.8).drawCircle(x,y,r-10).lineStyle(0);for(let k=0;k<4;k++){const a=k*TAU/4-t;g.beginFill(0xfff3a6,1);star(g,x+Math.cos(a)*r,y+Math.sin(a)*r,4,15,5,a);g.endFill()}}
- g.lineStyle(0);return true};
-window.cosTrail=(f,g)=>{const id=worn(f,'trail'),q=f.trail;if(!id||mode!='play'||f.hide||f.stock<=0||Math.abs(f.vx)<2&&f.ground)return;
- q.forEach(([x,y],n)=>{const k=1-n/q.length;
-  if(id=='rainbow'&&n)for(let c=0;c<6;c++)g.lineStyle(6*k+1,hsv(c),k).moveTo(q[n-1][0],q[n-1][1]+c*7-18).lineTo(x,y+c*7-18);
-  if(id=='slime')g.lineStyle(0).beginFill(n%2?0x7dff3a:0x2b9e12,k).drawCircle(x,y+10+n*n*.35,13*k+2).endFill();
-  if(id=='star'){g.lineStyle(0).beginFill(n%2?0xffe93b:0xffffff,k);star(g,x,y+Math.sin(n*2+frame*.2)*16,5,15*k+3,6*k+1,frame*.1+n);g.endFill()}});g.lineStyle(0)};
+// shared drawing helpers: the same code renders in the match and in the shop previews
+let now=0;
+const cl=v=>Math.max(0,Math.min(1,v)),rnd=n=>{const v=Math.sin(n*91.7)*437.5;return v-Math.floor(v)};
+const dot=(g,x,y,r,c,a=1)=>{if(r>0&&a>0)g.lineStyle(0).beginFill(c,a).drawCircle(x,y,r).endFill()};
+const glow=(g,x,y,r,c,a=1)=>{for(let k=0;k<4;k++)dot(g,x,y,r*(1-k*.22),c,a*.13)};
+const poly=(g,pts,c,a=1)=>{if(a>0)g.lineStyle(0).beginFill(c,a).drawPolygon(pts).endFill()};
+const gon=(x,y,n,R,r,rot)=>Array.from({length:n*2},(_,k)=>{const q=rot+k*Math.PI/n,d=k%2?r:R;return[x+Math.cos(q)*d,y+Math.sin(q)*d]}).flat();
+const ring=(g,x,y,r,w,c,a)=>{if(r>0&&w>0&&a>0){g.lineStyle(w*3,c,a*.2).drawCircle(x,y,r);g.lineStyle(w,c,a).drawCircle(x,y,r).lineStyle(0)}};
+const spark=(g,x,y,r,c,a=1)=>{poly(g,gon(x,y,4,r,r*.18,0),c,a);dot(g,x,y,r*.22,0xffffff,a)};
+const ray=(g,x,y,q,r0,r1,w,c,a)=>poly(g,[x+Math.cos(q-w)*r0,y+Math.sin(q-w)*r0,x+Math.cos(q)*r1,y+Math.sin(q)*r1,x+Math.cos(q+w)*r0,y+Math.sin(q+w)*r0],c,a);
+const BOOM={
+confetti(g,x,y,u,al){[[0,0,0],[-130,-80,.18],[140,-40,.32]].forEach(([dx,dy,d],b)=>{const v=cl((u-d)/.6);if(!v||v>=1)return;const e=1-(1-v)**3,X=x+dx,Y=y+dy;glow(g,X,Y,120*(1-v),0xffffff,1);ring(g,X,Y,170*e,7*(1-v),hsv(b*2+1),1-v);
+  for(let j=0;j<26;j++){const q=j*TAU/26,R=(120+j%3*45)*e,px=X+Math.cos(q)*R,py=Y+Math.sin(q)*R+v*v*90;g.lineStyle(4,hsv(j),1-v).moveTo(X+Math.cos(q)*R*.7,Y+Math.sin(q)*R*.7+v*v*60).lineTo(px,py);spark(g,px,py,9*(1-v),hsv(j),1)}});
+ for(let j=0;j<60;j++){const q=j*2.4,R=(70+rnd(j)*230)*Math.sqrt(u),X=x+Math.cos(q)*R+Math.sin(now*.1+j)*14,Y=y+Math.sin(q)*R*.7+u*u*260,t=now*.2+j,w=9,h=5*Math.sin(t*1.7),c=Math.cos(t),n=Math.sin(t);poly(g,[X-c*w+n*h,Y-n*w-c*h,X+c*w+n*h,Y+n*w-c*h,X+c*w-n*h,Y+n*w+c*h,X-c*w-n*h,Y-n*w+c*h],hsv(j),al)}},
+splat(g,x,y,u,al){const e=cl(u*5),wob=(R,c,a)=>poly(g,Array.from({length:28},(_,k)=>{const q=k*TAU/28,d=R*(k%2?.75:1+rnd(k)*.5)*(1+.08*Math.sin(now*.25+k));return[x+Math.cos(q)*d,y+Math.sin(q)*d]}).flat(),c,a);
+ glow(g,x,y,260*e,0x7dff3a,al);wob(100*e,0x155c0a,al);wob(78*e,0x45e01c,al);wob(42*e,0xc9ff6a,al);ring(g,x,y,300*u,10*(1-u),0x7dff3a,1-u);
+ for(let j=0;j<24;j++){const q=j*2.4,R=(90+rnd(j)*190)*cl(u*2.5),X=x+Math.cos(q)*R,Y=y+Math.sin(q)*R+u*u*(100+j*7),r=(6+j%5*4)*(1-u*.5);g.lineStyle(r,0x45e01c,al*.7).moveTo(x+Math.cos(q)*R*.65,y+Math.sin(q)*R*.65).lineTo(X,Y);dot(g,X,Y,r,0x45e01c,al);dot(g,X-r*.3,Y-r*.3,r*.3,0xeaffc0,al)}
+ for(let j=0;j<12;j++){const v=(u*2+rnd(j))%1;ring(g,x+(rnd(j+5)-.5)*180,y+50-v*170,4+v*9,3,0xc9ff6a,al*(1-v))}},
+hole(g,x,y,u,al){if(u<.72){const R=60*Math.sin(cl(u/.72)*Math.PI*.6)+8;glow(g,x,y,R*4,0x8a3cff,1);
+  for(let j=0;j<56;j++){const v=(now*.012+rnd(j))%1,d=R+(1-v)*220,q=j*2.4+v*5;g.lineStyle(2+v*5,[0xb06cff,0xff6ad5,0x6ad5ff,0xffffff][j%4],v).moveTo(x+Math.cos(q)*d,y+Math.sin(q)*d*.55).lineTo(x+Math.cos(q+.35)*(d-14),y+Math.sin(q+.35)*(d-14)*.55)}
+  dot(g,x,y,R,0x05000c,1);ring(g,x,y,R+3,5,0xffd9ff,1);g.lineStyle(5,0xff9af0,.9).drawEllipse(x,y,R*2.1,R*.42).lineStyle(0)}
+ else{const v=(u-.72)/.28,e=1-(1-v)**3,a=1-v;glow(g,x,y,330*e+60,0xb06cff,a*2);for(let j=0;j<18;j++)ray(g,x,y,j*TAU/18+v,20,(j%2?220:360)*e,.09,j%2?0xff6ad5:0xffffff,a);ring(g,x,y,300*e,14*a,0x6ad5ff,a);ring(g,x,y,190*e,9*a,0xffffff,a);dot(g,x,y,80*a,0xffffff,a)}}};
+window.cosBoom=(g,p)=>{now=frame;const u=cl(p.t/p.life);const lo=g.toLocal({x:180,y:170}),hi=g.toLocal({x:1100,y:550});BOOM[p.cos](g,Math.max(lo.x,Math.min(hi.x,p.x)),Math.max(lo.y,Math.min(hi.y,p.y)),u,1-u*u);g.lineStyle(0)};
+const SHIELD={
+hex(g,x,y,r){const t=now*.05;glow(g,x,y,r*1.5,0x2a9dff,1.2);dot(g,x,y,r,0x0a4cff,.16);const h=r*.2;
+ for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const X=i*h*1.5,Y=(j+(i&1)/2)*h*1.73,d=Math.hypot(X,Y);if(d>r-h*.6)continue;const w=Math.max(0,Math.sin(d*.09-now*.14));g.lineStyle(2,0x7fe0ff,.3+w*.7).beginFill(0x45c8ff,w*.35).drawPolygon(gon(x+X,y+Y,3,h*.92,h*.8,0)).endFill()}
+ ring(g,x,y,r,4,0xbff2ff,1);g.lineStyle(3,0x45c8ff,.9).drawPolygon(gon(x,y,3,r*1.17,r*1.01,t*.4)).lineStyle(0);for(let k=0;k<6;k++){const q=k*TAU/6+t*.4;spark(g,x+Math.cos(q)*r*1.17,y+Math.sin(q)*r*1.17,9,0x7fe0ff)}},
+flame(g,x,y,r){glow(g,x,y,r*1.7,0xff4a00,1.3);dot(g,x,y,r,0xff3b00,.14);
+ [[0xb3150a,34,.9],[0xff6a12,24,1],[0xffd23f,13,1]].forEach(([c,len,w],l)=>{for(let k=0;k<20;k++){const q=k*TAU/20+now*.035*(l%2?-1:1),h=len*(.6+.5*Math.sin(now*.3+k*2.3+l))+len*.7*Math.max(0,-Math.sin(q)),R=r-5;poly(g,[x+Math.cos(q-.2)*R,y+Math.sin(q-.2)*R,x+Math.cos(q)*(R+h*.5),y+Math.sin(q)*(R+h*.5)-h*.15,x+Math.cos(q+.12)*(R+h),y+Math.sin(q+.12)*(R+h)-h*.5,x+Math.cos(q+.2)*R,y+Math.sin(q+.2)*R],c,w)}});
+ ring(g,x,y,r-6,3,0xfff1a8,1);for(let j=0;j<18;j++){const v=(now*.018+rnd(j))%1;dot(g,x+(rnd(j+9)-.5)*r*2.2+Math.sin(now*.1+j)*8,y+r*.6-v*r*2.3,4*(1-v),j%2?0xffd23f:0xff6a12,1-v)}},
+aegis(g,x,y,r){const t=now*.03;glow(g,x,y,r*1.7,0xffc62e,1.3);
+ for(const s of[-1,1])for(let k=0;k<6;k++){const q=-.75+k*.27+Math.sin(now*.09)*.14,L=r*(1.05-k*.11),X=x+s*r*.85,Y=y-6+k*7,ex=X+s*Math.cos(q)*L,ey=Y+Math.sin(q)*L;poly(g,[X,Y-7,(X+ex)/2,(Y+ey)/2-11,ex,ey,(X+ex)/2,(Y+ey)/2+5,X,Y+6],k%2?0xfff3c4:0xffd23f,.92)}
+ dot(g,x,y,r,0xffe680,.17);ring(g,x,y,r,6,0xffc62e,1);ring(g,x,y,r-12,2,0xfff3a6,1);
+ for(let k=0;k<24;k++){const q=k*TAU/24+t;g.lineStyle(3,0xfff3a6,.9).moveTo(x+Math.cos(q)*(r-10),y+Math.sin(q)*(r-10)).lineTo(x+Math.cos(q+(k%3)*.05)*(r-3),y+Math.sin(q+(k%3)*.05)*(r-3))}
+ poly(g,[x-17,y-r-6,x-22,y-r-28,x-8,y-r-17,x,y-r-34,x+8,y-r-17,x+22,y-r-28,x+17,y-r-6],0xffd23f);dot(g,x,y-r-13,4,0xff3d5e);
+ for(let k=0;k<4;k++){const q=k*TAU/4-t*2;spark(g,x+Math.cos(q)*r*1.12,y+Math.sin(q)*r*.4,12,0xfff3a6)}}};
+window.cosShield=(f,g,r)=>{const id=worn(f,'shield');if(!id||f.hide)return false;now=frame;SHIELD[id](g,f.x,f.y-50,r);g.lineStyle(0);return true};
+// a ribbon that tapers along the trail points
+const ribbon=(g,q,off,w,c,a)=>{for(let n=1;n<q.length;n++){const k=1-n/q.length,j=1-(n-1)/q.length,[x0,y0]=q[n-1],[x1,y1]=q[n],o=m=>off+Math.sin(m*.8-now*.25)*5*m/q.length;poly(g,[x0,y0+o(n-1)-w*j,x1,y1+o(n)-w*k,x1,y1+o(n)+w*k,x0,y0+o(n-1)+w*j],c,a*(.3+.7*k))}};
+const TRAIL={
+slime(g,q){ribbon(g,q,4,22,0x155c0a,.85);ribbon(g,q,2,15,0x45e01c,1);ribbon(g,q,-4,4,0xd8ff9a,1);q.forEach(([x,y],n)=>{const v=(now*.03+n*.29)%1,k=1-n/q.length;dot(g,x,y+14+v*44,(7*k+2)*(1-v*.6),0x45e01c,1-v*v);if(n%3==0)ring(g,x,y-16-v*14,3+v*5,2,0xc9ff6a,1-v)})},
+star(g,q){ribbon(g,q,0,18,0x5a3cff,.45);ribbon(g,q,0,9,0xffd23f,.8);ribbon(g,q,0,3,0xffffff,1);glow(g,q[0][0],q[0][1],46,0xffe93b,1.6);q.forEach(([x,y],n)=>{const k=1-n/q.length,Y=y+Math.sin(n*2.1+now*.15)*24;poly(g,gon(x,Y,5,14*k+3,6*k+1,now*.12+n),n%2?0xffe93b:0xffffff,k);spark(g,x+Math.sin(n*5)*14,y-(Y-y),(5+5*Math.sin(now*.3+n))*k,0x9ad5ff,k)})},
+rainbow(g,q){for(let c=0;c<6;c++)ribbon(g,q,c*8-20,4.6,hsv(c),1);ribbon(g,q,-25,1.5,0xffffff,.9);q.forEach(([x,y],n)=>{if(n%2)spark(g,x,y+Math.sin(now*.2+n*3)*36,10*(1-n/q.length)*(.6+.4*Math.sin(now*.4+n)),0xffffff)})}};
+window.cosTrail=(f,g)=>{const id=worn(f,'trail');if(!id||mode!='play'||f.hide||f.stock<=0||f.trail.length<2||Math.abs(f.vx)<2&&f.ground)return;now=frame;TRAIL[id](g,f.trail);g.lineStyle(0)};
+// ---- shop previews: a canvas that accepts the same drawing calls ----
+const pen=c=>{let fill=null,line=null,px=0,py=0;const col=(h,a)=>`rgba(${h>>16},${h>>8&255},${h&255},${a})`,paint=()=>{if(fill){c.fillStyle=fill;c.fill()}if(line){c.strokeStyle=line[1];c.lineWidth=line[0];c.stroke()}},g={
+ lineStyle(w,h=0,a=1){line=w?[w,col(h,a)]:null;return g},beginFill(h,a=1){fill=col(h,a);return g},endFill(){fill=null;return g},
+ drawCircle(x,y,r){return g.drawEllipse(x,y,r,r)},drawEllipse(x,y,a,b){c.beginPath();c.ellipse(x,y,Math.abs(a),Math.abs(b),0,0,TAU);paint();return g},
+ drawPolygon(p){c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();paint();return g},
+ moveTo(x,y){px=x;py=y;return g},lineTo(x,y){c.beginPath();c.moveTo(px,py);c.lineTo(x,y);const f=fill;fill=null;paint();fill=f;px=x;py=y;return g}};return g};
+const fighter=(c,x,y,i)=>{try{const t=sprite(F[net?.me||0].pal,'idle',(i/9|0)%12),f=t.frame;c.imageSmoothingEnabled=false;c.drawImage(t.baseTexture.resource.source,f.x,f.y,f.width,f.height,x-f.width/2,y-f.height*82/96,f.width,f.height)}catch(e){c.fillStyle='#2bff66';c.fillRect(x-12,y-70,24,70)}};
+const preview=ms=>{requestAnimationFrame(preview);if(shop.hidden)return;const t=ms*.06;
+ shop.querySelectorAll('canvas[data-fx]').forEach(cv=>{const id=cv.dataset.fx,slot=ITEMS[id][0],c=cv.getContext('2d'),g=pen(c);now=t;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,240,160);
+  if(slot=='ko'){const u=(t%120)/100;c.setTransform(.34,0,0,.34,120,80);if(u<1)BOOM[id](g,0,0,u,1-u*u)}
+  else if(slot=='shield'){fighter(c,120,130,t);c.setTransform(.85,0,0,.85,120,88);SHIELD[id](g,0,0,62)}
+  else{const q=Array.from({length:12},(_,n)=>[180-n*13,84+Math.sin((t-n*3)*.08)*20]);TRAIL[id](g,q);fighter(c,q[0][0],q[0][1]+40,t)}})};
+requestAnimationFrame(preview);
 // ---- shop and inventory panel ----
 const SLOT={ko:'KO effects',shield:'Shields',trail:'Trails'},RAR=['Common','Rare','Epic','Legendary'],coin='<svg class="coin" viewBox="0 0 64 64"><use href="#ewc"/></svg>';
 const man='M50 8a9 9 0 110 18 9 9 0 110-18M35 55l5-23h20l5 23M42 40v17M58 40v17',SOON={Skins:['Eww Gaming','Vantax','CMGAMER','Vyndigo','TEXOS','Team colors'],Emotes:['Laugh','GG','Taunt','Cry','Flex','Sleep']};
 let bag=false,tab,arm=null;
 const card=(id,[slot,name,price,rar,d])=>{const own=inv.own.includes(id),on=inv.eq[slot]==id,btn=bag?(on?'Equipped':'Equip'):own?'Owned':coins<price?`Need ${price-coins} more`:arm==id?'Confirm buy':'Buy';
- return `<div class="item tall r${rar}${bag&&on?' on':''}"><svg class="art" viewBox="0 0 100 64"><path d="${d}"/></svg><span class="nm">${name}<small>${RAR[rar]}</small></span>${bag?'':`<span class="price">${coin}${price}</span>`}<button data-id="${id}" ${bag?on?'disabled':'':own||coins<price?'disabled':''}>${btn}</button></div>`};
+ return `<div class="item tall r${rar}${bag&&on?' on':''}"><canvas class="art" data-fx="${id}" width="240" height="160"></canvas><span class="nm">${name}<small>${RAR[rar]}</small></span>${bag?'':`<span class="price">${coin}${price}</span>`}<button data-id="${id}" ${bag?on?'disabled':'':own||coins<price?'disabled':''}>${btn}</button></div>`};
 const draw=()=>{[...$('stabs').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent==tab));
  const slot=Object.keys(SLOT).find(k=>SLOT[k]==tab),all=Object.entries(ITEMS);let h=`<h3>${tab}</h3>`;
  if(SOON[tab])h+=SOON[tab].map(n=>`<div class="item tall"><svg class="art" viewBox="0 0 100 64"><path d="${man}"/></svg><span class="nm">${n}</span><button disabled>Coming soon</button></div>`).join('');
