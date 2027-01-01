@@ -1902,7 +1902,9 @@ const STAGE_L=90,STAGE_R=1190,BLAST_X=260,BLAST_TOP=400;
 const PLATS=[[STAGE_L,520,STAGE_R-STAGE_L]];
 const rn=(a,b=0)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5;return s-Math.floor(s)};
 const zone=(n,sky,orb,top,rock,line,mote,far,near,o)=>({n,sky,orb,top,rock,line,mote,far,near,g:.65,fr:.6,dim:0,ox:400,oy:170,or:62,star:0,...o});
-let CAMEO=null,LAMPS=[],MOTES=[],lampF=0;
+let CAMEO=null,LAMPS=[],lampF=-1;
+// A match can render frame zero before the first particle update.
+const MOTES=Array.from({length:28},()=>({x:0,y:0,px:0,py:0}));
 function landDust(x,y,v){sfx('dust_land',x);for(let j=0;j<min(16,v|0);j++){const d=j%2?1:-1;add({x:x+d*R(4,20),y:y-3,vx:d*R(1,2+v*.3),vy:R(-2,0),col:'#b9a8e8',s:R(3,7),life:R(14,24)|0})}}
 const ZONES=[
 zone('NEON CITY',[0x090418,0x190d38,0x351a5e,0x3c2a6a,0x1f5a5c],[0xf2e6ff,0xc9aef5,0x8f6cc8,0x5d4096],[0x9dffbd,0x2bd866,0x17804a],[0x432a6c,0x332055,0x503480],0x150a28,0x8a5cff,
@@ -7607,8 +7609,8 @@ if(built!=mapVer)buildMap();PLATS.forEach((q,n)=>n&&ps[n]?.position.set(q[0]+q[2
 animateStage();stageResponse();
 dim.alpha=cine>0||zf?.75:0;
 if(lampF!=frame){lampF=frame;for(const l of LAMPS){if(shake>13&&!l.on){l.on=1;sfx('lamp_creak',l.c.x);l.v+=l.d*min(.14,shake*.004)}if(shake<6)l.on=0;l.v=(l.v-Math.sin(l.c.rotation)*.008)*.985;l.c.rotation+=l.v}
-for(let j=0;j<28;j++){const m=MOTES[j]||(MOTES[j]={x:0,y:0,px:0,py:0});for(const f of F)if(Math.abs(f.vx)>7&&Math.hypot(f.x-m.px,f.y-45-m.py)<120){if(mapI==3)sfx('snow_swish',f.x);if(mapI==1)sfx('ember_swish',f.x);m.x+=f.vx*1.3;m.y+=(m.py-f.y+45)*.15}m.x*=.94;m.y*=.94}}
-for(let j=0;j<28;j++){const q=(j*149+(calm?0:frame)*(.4+j%4*.25)*(Z.fall?2.5:1))%820,m=MOTES[j];m.px=(j*211+(calm?0:Z.fall?Math.sin(frame*.02+j)*30+30:Math.sin(frame*.012+j)*17+17))%1500-110+m.x;m.py=(Z.fall?q-60:760-q)+m.y;bk.get(PIXI.Texture.WHITE,m.px,m.py,j%3?Z.mote:0xffffff,1).scale.set((2+j%3*2)/16)}
+for(const m of MOTES){for(const f of F)if(Math.abs(f.vx)>7&&Math.hypot(f.x-m.px,f.y-45-m.py)<120){if(mapI==3)sfx('snow_swish',f.x);if(mapI==1)sfx('ember_swish',f.x);m.x+=f.vx*1.3;m.y+=(m.py-f.y+45)*.15}m.x*=.94;m.y*=.94}}
+for(let j=0;j<MOTES.length;j++){const q=(j*149+(calm?0:frame)*(.4+j%4*.25)*(Z.fall?2.5:1))%820,m=MOTES[j];m.px=(j*211+(calm?0:Z.fall?Math.sin(frame*.02+j)*30+30:Math.sin(frame*.012+j)*17+17))%1500-110+m.x;m.py=(Z.fall?q-60:760-q)+m.y;bk.get(PIXI.Texture.WHITE,m.px,m.py,j%3?Z.mote:0xffffff,1).scale.set((2+j%3*2)/16)}
 eye.clear();if(title)sel.text=NAMES[pick[0]]+'  vs  '+NAMES[pick[1]]+'\nMap: '+(mapPick<0?'Random':Z.n);
  if(title&&!net)sel.text=mapPick<0?'':'Map: '+Z.n;selBg.visible=!!net||mapPick>=0;
 if(title&&net?.party){const N=NAMES,w=[0,1].map(i=>(i==net.me?'YOU':net.theirName.toUpperCase())+': '+N[pick[i]]);
