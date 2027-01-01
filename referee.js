@@ -520,9 +520,25 @@ function startSignature(f,o){
  f.specialEnd={t:0,k,x:max(390,min(890,o.x))};
  for(const q of [f,o])Object.assign(q,{m:null,buf:{},vx:0,vy:0,guarding:false,frozen:0});
  f.inv=45;f.meter=0;orbs=[];later=[];sold=[];
+ if(f.id===7)return;
  say(640,195,f.col,finishNames[f.id-5],78);sfx('ult_activate',f.x)
 }
+// 60 Hz timeline. Track starts at 33.05s, drop at 37.05s, ~104 BPM.
+const overtime={drop:240,hits:[275,309,344,379,413,448],shot:483,impact:518,end:622};
+function gretzTick(f,o){
+ const {x,k}=f.specialEnd,t=++f.specialEnd.t;
+ o.x=x;o.y=f.y=480;f.x=x-k*108;f.face=k;
+ const i=overtime.hits.indexOf(t);
+ if(i>=0){chip(o,4);sfx('hit_medium',x,.62,1+i*.07)}
+ if(t===overtime.shot)sfx('swing_side',f.x,1,.65);
+ if(t===overtime.impact)sfx('ult_impact',x,1,.78);
+ if(t===overtime.end){
+  f.specialEnd=null;o.inv=o.taken=0;
+  boom(x,435,f.col);ultHit=1;hit(f,o,36,16,.1,22,k);ultHit=0
+ }
+}
 function finishSignature(f,o){
+ if(f.id===7)return gretzTick(f,o);
  const u=f.specialEnd,t=++u.t,{x,k}=u,c=f.col,a=t*Math.PI/16;
  o.x=x;o.y=480;f.x=x-160*k;f.y=480;f.face=k;
  switch(f.id){
@@ -534,11 +550,6 @@ function finishSignature(f,o){
   case 6:
    o.x=x+Math.cos(a)*(96-t);o.y=360+Math.sin(a)*(96-t);
    ring(x,315,c,300-3*t,12);f.y=460-95*Math.sin(t*Math.PI/96);break;
-  case 7:{
-   const X=x+Math.cos(a)*306;
-   add({x:X,y:437,col:'#9eefff',s:23,k:'chunk',life:5});
-   if(t%16===0)burst(X,437,'#9eefff',16,11);
-   f.x=x-k*(210+90*Math.cos(a));break}
   case 8:{
    const r=260-2.4*t;
    for(const d of [-1,1]){

@@ -2,6 +2,10 @@
 
 ## Latest updates
 
+### Gretz · Overtime
+
+- Gretz gets a voiced close-up, a midnight rink, six hits on the beat and a shattering slapshot. Damage and launch strength stay the same.
+
 ### Fighter upgrades
 
 - Rave, Nova, Gretz and both awakened fighters have updated sprites and animations for movement, attacks and victory poses.
