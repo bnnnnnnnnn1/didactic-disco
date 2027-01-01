@@ -423,11 +423,29 @@ const URL_=location.origin.replace(/^http/,'ws')+'/ws';
 const DIAL=6000,uid=()=>Math.random().toString(36).slice(2,10);
 class Emitter{constructor(){this.h={}}on(e,f){(this.h[e]||=[]).push(f)}emit(e,a){for(const f of this.h[e]||[])f(a)}}
 class Conn extends Emitter{
-  constructor(peer,to,cid){super();Object.assign(this,{owner:peer,peer:to,to,cid,open:false,dead:false})}
-  send(d){if(this.open)this.owner.post({k:'data',to:this.to,c:this.cid,d})}
+  constructor(peer,to,cid){super();Object.assign(this,{owner:peer,peer:to,to,cid,open:false,dead:false,rtc:null,channel:null,direct:false,waitingDirect:false,pending:[],candidates:[],rtcTimer:null})}
+  send(d){if(!this.open)return;if(this.direct&&this.channel?.readyState==='open'){try{this.channel.send(JSON.stringify(d));return}catch{this.fallbackRTC()}}if(this.waitingDirect){this.pending.push(d);return}this.owner.post({k:'data',to:this.to,c:this.cid,d})}
+  startRTC(offerer){if(this.rtc||this.direct||!this.open||!window.RTCPeerConnection)return;try{
+    const pc=this.rtc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+    pc.onicecandidate=e=>{if(e.candidate)this.signal({candidate:e.candidate})};
+    pc.ondatachannel=e=>this.bindRTC(e.channel);
+    pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')this.fallbackRTC()};
+    if(offerer){this.bindRTC(pc.createDataChannel('ew-game',{ordered:true}));pc.createOffer().then(s=>pc.setLocalDescription(s)).then(()=>this.signal({description:pc.localDescription})).catch(()=>this.fallbackRTC())}
+    this.rtcTimer=setTimeout(()=>{if(!this.direct)this.fallbackRTC()},10000)
+   }catch{this.fallbackRTC()}}
+  bindRTC(channel){this.channel=channel;channel.onopen=()=>{if(this.dead)return;this.waitingDirect=true;this.owner.post({k:'data',to:this.to,c:this.cid,d:{t:'rtcReady'}})};
+    channel.onmessage=e=>{try{this.emit('data',JSON.parse(e.data))}catch{}};
+    channel.onclose=()=>{if(this.rtc)this.fallbackRTC()};channel.onerror=()=>{if(this.rtc)this.fallbackRTC()}}
+  signal(s){if(this.open)this.owner.post({k:'data',to:this.to,c:this.cid,d:{t:'rtc',s}})}
+  async receiveSignal(s){const pc=this.rtc;if(!pc||!s)return;try{
+    if(s.description){await pc.setRemoteDescription(s.description);if(s.description.type==='offer'){const a=await pc.createAnswer();await pc.setLocalDescription(a);this.signal({description:pc.localDescription})}for(const c of this.candidates.splice(0))await pc.addIceCandidate(c)}
+    else if(s.candidate){if(pc.remoteDescription)await pc.addIceCandidate(s.candidate);else this.candidates.push(s.candidate)}
+   }catch{this.fallbackRTC()}}
+  receive(d){if(d?.t==='rtc'){this.receiveSignal(d.s);return}if(d?.t==='rtcGo'){if(this.direct)return;if(this.channel?.readyState!=='open'){this.fallbackRTC();return}clearTimeout(this.rtcTimer);this.direct=true;this.waitingDirect=false;for(const m of this.pending.splice(0))this.send(m);this.onDirect?.();return}if(!this.direct)this.emit('data',d)}
+  fallbackRTC(){const pc=this.rtc,ch=this.channel;this.rtc=null;this.channel=null;this.direct=false;this.waitingDirect=false;this.candidates=[];clearTimeout(this.rtcTimer);this.rtcTimer=null;if(pc){pc.onicecandidate=null;pc.ondatachannel=null;pc.onconnectionstatechange=null;pc.close()}if(ch){ch.onopen=ch.onmessage=ch.onclose=ch.onerror=null;try{ch.close()}catch{}}for(const d of this.pending.splice(0))if(this.open)this.owner.post({k:'data',to:this.to,c:this.cid,d})}
   up(){if(this.open||this.dead)return;this.open=true;this.emit('open')}
   close(remote){if(this.dead)return;if(!remote)this.owner.post({k:'close',to:this.to,c:this.cid});
-    this.dead=true;this.open=false;this.owner.conns.delete(this.cid);this.emit('close')}
+    this.dead=true;this.open=false;clearTimeout(this.rtcTimer);this.fallbackRTC();this.owner.conns.delete(this.cid);this.emit('close')}
 }
 window.Peer=class extends Emitter{
   constructor(id){super();this.id=id;this.conns=new Map;this.destroyed=false;this.open=false;this.reconnect()}
@@ -454,7 +472,7 @@ window.Peer=class extends Emitter{
      if(!Q||net){this.post({k:'close',c:m.c,to:m.f});return}
      const link=new Conn(this,m.f,m.c);this.conns.set(m.c,link);listen(link);link.up();Q=null;
      matched(link,m.f.slice(-6),clean(m.name),m.me);
-     if(m.me===0){pick[0]=S.pick;pick[1]=okPick(m.pick)?m.pick:1;lobby();send({t:'party',picks:pick.slice(0,2),map:mapPick});ping()}
+     if(m.me===0){pick[0]=S.pick;pick[1]=okPick(m.pick)?m.pick:1;lobby();send({t:'party',picks:pick.slice(0,2),map:mapPick});ping();net.conn.startRTC(true)}
      return
     }
     if(m.k==='cancel'){Q=null;return}
@@ -469,7 +487,7 @@ window.Peer=class extends Emitter{
     if(m.k=='open'){if(c)return;c=new Conn(this,m.f,m.c);this.conns.set(m.c,c);this.emit('connection',c);
       this.post({k:'ack',to:m.f,c:m.c});return c.up()}
     if(!c||c.to!==m.f)return;
-    if(m.k=='gone')this.fail(c);else if(m.k=='ack')c.up();else if(m.k=='data')c.emit('data',m.d);else if(m.k=='close')c.close(true);
+    if(m.k=='gone')this.fail(c);else if(m.k=='ack')c.up();else if(m.k=='data')c.receive(m.d);else if(m.k=='close')c.close(true);
   }
 };
 })();
@@ -7408,7 +7426,7 @@ function onData(m){if(!net)return;net.heard=Date.now();
   else if(begin(m))send({t:'started',ep:m.ep});
  }
  else if(m.t=='started'&&net.me===0&&net.pendingStart?.ep===m.ep){const pending=net.pendingStart;if(net.startTimer)clearTimeout(net.startTimer);begin(pending)}
- else if(m.t=='party'){if(net.me==1&&m.picks.every(okPick)){net.party=true;pick[0]=m.picks[0];pick[1]=m.picks[1];mapPick=m.map;newMap();lobby();ping()}}
+ else if(m.t=='party'){if(net.me==1&&m.picks.every(okPick)){net.party=true;pick[0]=m.picks[0];pick[1]=m.picks[1];mapPick=m.map;newMap();lobby();ping();net.conn.startRTC(false)}}
  else if(m.t=='pick'){if(okPick(m.p)){pick[1-net.me]=m.p;F=fighters();if(net.me==0)net.theirReady=false;sfx('fighter_hover',640,.32,1.04+m.p*.035)}}
  else if(m.t=='ready'){net.theirReady=!!m.v;if(m.v)sfx('fighter_lock_in',640,.4)}
  else if(m.t=='map'){if(net.me==1){mapPick=m.m;newMap();sfx('map_change',640,.48,.96)}}
@@ -7509,7 +7527,7 @@ function handle(c,m){if(net&&c==net.conn)return m.t=='no'?leave('That invite ran
  else if(m.t=='cx'){if(invite?.c==c){clearTimeout(invite.timer);invite=null;untoast('invite')}}
  else if(m.t=='no'&&c==inviting?.c){const who=inviting.n;endInvite();toast('inv',who+(m.why=='fight'?' is in a match':m.why=='busy'?' is busy':' said not now'))}
  else if(m.t=='hi'){if(c!=inviting?.c||net)c.send({t:'no'});else{endInvite();untoast('inv');stopQueue();train=null;net={conn:c,id,me:0,live:false,party:true,theirName:n,score:[0,0],heard:Date.now()};
-   pick[0]=S.pick;pick[1]=okPick(m.pick)?m.pick:0;played(id,n);lobby();send({t:'party',picks:pick.slice(0,2),map:mapPick});ping()}}
+   pick[0]=S.pick;pick[1]=okPick(m.pick)?m.pick:0;played(id,n);lobby();send({t:'party',picks:pick.slice(0,2),map:mapPick});ping();net.conn.startRTC(true)}}
  render()}
 function leave(msg=''){const was=net?.live||net?.party,conn=net?.conn,qp=net?.qpeer;if(net?.startTimer)clearTimeout(net.startTimer);if(qp)setTimeout(()=>qp.destroy(),600);if(conn?.open)conn.send({t:'bye'});net=null;NP=[0,0];setTimeout(()=>conn?.close(),200);
  if(was){KOShow.reset();finish=0;mode='title';paused=false;two=false;over=cine=stop=slow=0;pick[0]=S.pick;F=fighters();fx=[];orbs=[];sold=[];later=[];star=null}
@@ -7543,7 +7561,7 @@ function render(){$('copy').textContent=S.code;
  if(nr)label.push(el('span','pill hot',nr));else if(no)label.push(el('span','pill',no));$('fb').replaceChildren(...label)}
 
 // ---------- party, match and rematch ----------
-function lobby(){if(net?.startTimer)clearTimeout(net.startTimer);clearScene();window.EWVault?.sync();Object.assign(net,{live:false,wait:0,ready:false,theirReady:false,rm:false,theirRm:false,pendingStart:null,startRequested:false,startTimer:null,auto:net.queue?Date.now()+20000:0});mode='title';paused=false;two=false;over=cine=stop=slow=0;F=fighters();fx=[];orbs=[];sold=[];later=[];star=null;c.style.filter='';$('fp').hidden=true;status('');document.activeElement?.blur();c.focus()}
+function lobby(){if(net?.startTimer)clearTimeout(net.startTimer);const link=net?.conn;if(link)link.onDirect=()=>{if(net?.conn===link){net.pings=[];net.ms=null;net.lag=2;ping()}};clearScene();window.EWVault?.sync();Object.assign(net,{live:false,wait:0,ready:false,theirReady:false,rm:false,theirRm:false,pendingStart:null,startRequested:false,startTimer:null,auto:net.queue?Date.now()+20000:0});mode='title';paused=false;two=false;over=cine=stop=slow=0;F=fighters();fx=[];orbs=[];sold=[];later=[];star=null;c.style.filter='';$('fp').hidden=true;status('');document.activeElement?.blur();c.focus()}
 function ready(){net.ready=!net.ready;send({t:'ready',v:net.ready});sfx(net.ready?'fighter_lock_in':'menu_select',640,.4)}
 function partyKeys(){if(!net.party)return;const d=P.KeyD||P.ArrowRight?1:P.KeyA||P.ArrowLeft?2:0,i=net.me;
  if(d){S.pick=pick[i]=cyclePick(pick[i],d==2?-1:1);save();F=fighters();send({t:'pick',p:pick[i]});if(i)net.ready=false;sfx('fighter_hover',640,.34,1.04+pick[i]*.035);sfx('menu_select')}

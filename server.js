@@ -181,6 +181,17 @@ function createGame({
       if (ch.look) relay(ch, 0, { t: 'outfit', look: ch.look });
       return;
     }
+    if (t === 'rtc') return relay(ch, i, { t, s: d.s });
+    if (t === 'rtcReady') {
+      ch.rtcReady ||= new Set();
+      ch.rtcReady.add(i);
+      if (ch.rtcReady.size === 2 && !ch.rtcDirect) {
+        ch.rtcDirect = true;
+        relay(ch, 0, { t: 'rtcGo' });
+        relay(ch, 1, { t: 'rtcGo' });
+      }
+      return;
+    }
     if ((t === 'ping' || t === 'pong') && Number.isFinite(d.s)) return relay(ch, i, { t, s: d.s });
     if (t === 'away') return relay(ch, i, { t, v: !!d.v });
     if (t === 'say' && ['GG', 'NICE!', 'OOF', 'ONE SEC', 'GO GO!'].includes(d.s))
