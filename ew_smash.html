@@ -454,7 +454,7 @@ window.Peer=class extends Emitter{
      if(!Q||net){this.post({k:'close',c:m.c,to:m.f});return}
      const link=new Conn(this,m.f,m.c);this.conns.set(m.c,link);listen(link);link.up();Q=null;
      matched(link,m.f.slice(-6),clean(m.name),m.me);
-     if(m.me===0){pick[0]=S.pick;pick[1]=m.pick;lobby();send({t:'party',picks:pick.slice(0,2),map:mapPick});ping()}
+     if(m.me===0){pick[0]=S.pick;pick[1]=okPick(m.pick)?m.pick:1;lobby();send({t:'party',picks:pick.slice(0,2),map:mapPick});ping()}
      return
     }
     if(m.k==='cancel'){Q=null;return}
@@ -1641,11 +1641,11 @@ const ROSTER = [
   { name: 'CMGAMER', short: 'CM', pal: 1, base: 2, color: '#aaff00', height: 146 },
   { name: 'Vyndigo', short: 'VYNDIGO', pal: 4, base: 3, color: '#dfe6f0', height: 125 },
   { name: 'TEXOS', short: 'TEXOS', pal: 5, base: 4, color: '#ffffff', height: 150 },
-  { name: 'Rave_the_racer', short: 'RAVE', pal: 6, base: 0, color: '#ff8045', height: 149 },
-  { name: 'Nova', short: 'NOVA', pal: 7, base: 4, color: '#b875ff', height: 172 },
-  { name: 'Gretz', short: 'GRETZ', pal: 8, base: 0, color: '#ff4053', height: 157 },
-  { name: 'Awakened Eww_Gaming', short: 'AWK EWW', pal: 9, base: 0, color: '#39ffbb', height: 180 },
-  { name: 'Awakened Vyndigo', short: 'AWK VYN', pal: 10, base: 3, color: '#56dfff', height: 153 },
+  { name: 'Rave_the_racer', short: 'RAVE', pal: 6, locked: true, base: 0, color: '#ff8045', height: 149 },
+  { name: 'Nova', short: 'NOVA', pal: 7, locked: true, base: 4, color: '#b875ff', height: 172 },
+  { name: 'Gretz', short: 'GRETZ', pal: 8, locked: true, base: 0, color: '#ff4053', height: 157 },
+  { name: 'Awakened Eww_Gaming', short: 'AWK EWW', pal: 9, locked: true, base: 0, color: '#39ffbb', height: 180 },
+  { name: 'Awakened Vyndigo', short: 'AWK VYN', pal: 10, locked: true, base: 3, color: '#56dfff', height: 153 },
 ];
 const FIGHTER_NAMES=ROSTER.map(r=>r.name.toUpperCase()), PALETTES=ROSTER.map(r=>r.pal);
 const WHO=['ew','vantax','cm','vyndigo','texos'];
@@ -2004,7 +2004,8 @@ function drawGap(world){if(!zg){zg=world.addChild(new PIXI.Graphics());zg.filter
   for(let j=0;j<10;j++){const a=j*.628+.3,x=v.x+Math.cos(a)*R0,y=v.y+Math.sin(a)*R0,z=(1-u)*(v.big?26:16);zg.lineStyle(2,fxShade(v.owner,3,0xffffff),1-u).beginFill(0x000000,1-u).drawRect(px(x-z/2),px(y-z/2),z,z*1.5).endFill();zg.lineStyle(2,fxShade(v.owner,2,0xdfe6f0),1-u).moveTo(v.x,v.y).lineTo(x,y)}return u<1});
  if(zf&&zf.t<32){const f=zf.f,x=f.x+f.face*4,y=f.y-96,w=zf.t*1.6;zg.lineStyle(0).beginFill(fxShade(f,3,0xffffff)).drawRect(x-w,y,w*2,3).drawRect(x-4,y-4,4,10).drawRect(x+6,y-4,4,10).endFill()}}
 let pick=[0,1],sold=[],echo=0,born=0;
-const cyclePick=(id,delta)=>(id+delta+ROSTER.length)%ROSTER.length;
+const playable=ROSTER.map((r,i)=>i).filter(i=>!ROSTER[i].locked);
+const cyclePick=(id,delta)=>playable[(playable.indexOf(id)+delta+playable.length)%playable.length];
 // 0 Eww Gaming (green), 1 Vantax (purple), 2 CMGAMER (lime): colour follows the character, not the player
 // Combat palettes are per slot, including mirrors and remote players.
 function syncPalette(f,i){
@@ -6754,12 +6755,12 @@ let turn=0,ui2=()=>{},ui3;
  const g=c.addChild(new PIXI.Graphics()),im=c.addChild(new PIXI.Sprite()),tag=txt('',18,'#fff',c,0,-48);im.anchor.set(.5,82/96);im.position.set(0,30);const caption=txt(n,15,'#fff',c,0,40);caption.scale.x=min(1,(step-9)/caption.width);
  return{c,g,im,j,tag}});
  window.CARDS={at:(x,y)=>net?-1:NAMES.findIndex((_,j)=>Math.abs(x-cardX(j))<=step*.5&&Math.abs(y-656)<=54),
- choose:j=>{const p=turn;turn=1-turn;pick[p]=j;cards[j].c.pop=1;F=fighters();if(!p)try{S.pick=j;save()}catch(x){}sfx('fighter_lock_in',cards[j].c.x)},
+ choose:j=>{if(!okPick(j))return;const p=turn;turn=1-turn;pick[p]=j;cards[j].c.pop=1;F=fighters();if(!p)try{S.pick=j;save()}catch(x){}sfx('fighter_lock_in',cards[j].c.x)},
  hover:j=>cards.forEach((q,n)=>q.c.hov=n==j)};
  const tip=txt('',24,'#fff',titleC,640,582);
  const _u=ui2;ui2=title=>{_u(title);if(!title)return;tip.visible=!net&&!!turn;tip.text=turn?'Now click your opponent':'Click your fighter';for(const q of quips)q.alpha=net?1:0;for(const{c,g,im,j,tag}of cards){c.y=c.hov?648:656;c.visible=!net;c.pop=(c.pop||0)*.86;c.scale.set(1+c.pop*.25);
   const a=pick[0]==j,b=pick[1]==j;g.clear().lineStyle(4,a?0x56e600:b?0x4fd8ff:0x0a0614).beginFill(c.pop>.3?0xffffff:0x1b1030,.95).drawRoundedRect(3-step/2,-48,step-6,100,8).endFill();
-  tag.text=a&&b?'BOTH':a?'YOU':b?'CPU':'';im.texture=sprite(PALS[j],'idle',a||b?(frame/6|0)%12:0);im.scale.set(.62)}}}
+  im.alpha=ROSTER[j].locked?.3:1;tag.text=ROSTER[j].locked?'🔒':a&&b?'BOTH':a?'YOU':b?'CPU':'';im.texture=sprite(PALS[j],'idle',a||b?(frame/6|0)%12:0);im.scale.set(.62)}}}
 let selBg;{const p=selBg=titleC.addChildAt(new PIXI.Graphics(),titleC.getChildIndex(sel));p.beginFill(0x0a0614,.82).drawRoundedRect(262,211,756,68,10).endFill()}
 const shade=image(PIXI.Texture.WHITE,overC,640,360,1);shade.width=1280;shade.height=720;shade.tint=0x0c0c20;shade.alpha=1;
 const resultStage=overC.addChild(new PIXI.Container());
@@ -7363,7 +7364,7 @@ let net=null,NH=[0,0],NP=[0,0],peer=null;
 const $=id=>document.getElementById(id),status=t=>{$('st').textContent=t},send=m=>net?.conn.open&&net.conn.send(m);
 const rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
 function seeded(fn){const real=Math.random;Math.random=net.rng;try{fn()}finally{Math.random=real}}
-function begin(m){PassUI.round(m.id);Object.assign(net,{live:true,seed:m.seed,names:m.names,ep:m.ep,d:m.d,f:0,sent:m.d,rng:rng(m.seed),in:[{},{}],sum:{},wait:0,counted:false,rm:false,theirRm:false,ready:false,theirReady:false});
+function begin(m){if(!m.picks.every(okPick))return;PassUI.round(m.id);Object.assign(net,{live:true,seed:m.seed,names:m.names,ep:m.ep,d:m.d,f:0,sent:m.d,rng:rng(m.seed),in:[{},{}],sum:{},wait:0,counted:false,rm:false,theirRm:false,ready:false,theirReady:false});
  for(let i=0;i<m.d;i++)net.in[0][i]=net.in[1][i]=0;
  for(const e of net.early||[])if(e.ep===m.ep)net.in[1-net.me][e.f]=e.m;net.early=[];
  pick[0]=m.picks[0];pick[1]=m.picks[1];mapPick=m.map;mapI=0;frame=0;NH=[0,0];NP=[0,0];for(const k in P)delete P[k];
@@ -7384,7 +7385,7 @@ function netStep(){const n=net,me=n.me;
  return true}
 function hostGo(){send({t:'go',d:net.lag||4})}
 // ---------- messages between two players in a party ----------
-const okPick=p=>Number.isInteger(p)&&p>=0&&p<ROSTER.length;
+const okPick=p=>playable.includes(p);
 function ping(){send({t:'ping',s:performance.now()})}
 function onPong(s){const a=net.pings||(net.pings=[]);a.push(performance.now()-s);if(a.length>7)a.shift();
  // median ping, so one lag spike doesn't change the input delay
@@ -7398,7 +7399,7 @@ function onData(m){if(!net)return;net.heard=Date.now();
  else if(m.t=='away')net.away=!!m.v;
  else if(m.t=='say'){if(SAY.includes(m.s))bubble(net.theirName+': '+m.s)}
  else if(m.t=='go')begin(m);
- else if(m.t=='party'){if(net.me==1){net.party=true;pick[0]=m.picks[0];pick[1]=m.picks[1];mapPick=m.map;newMap();lobby();ping()}}
+ else if(m.t=='party'){if(net.me==1&&m.picks.every(okPick)){net.party=true;pick[0]=m.picks[0];pick[1]=m.picks[1];mapPick=m.map;newMap();lobby();ping()}}
  else if(m.t=='pick'){if(okPick(m.p)){pick[1-net.me]=m.p;F=fighters();if(net.me==0)net.theirReady=false;sfx('fighter_hover',640,.32,1.04+m.p*.035)}}
  else if(m.t=='ready'){net.theirReady=!!m.v;if(m.v)sfx('fighter_lock_in',640,.4)}
  else if(m.t=='map'){if(net.me==1){mapPick=m.m;newMap();sfx('map_change',640,.48,.96)}}
@@ -10138,7 +10139,7 @@ function makeArenaArt(){
   icon('down',cx+W*.418,Y,22,hit?acid:mutedText)
  }
  function portrait(j,x,y,W,H){
-  const hit=region('pick'+j,'Choose '+names[j],x,y,W,H,s.picks[s.seat]===j),
+  const locked=ROSTER[j].locked,hit=region('pick'+j,locked?names[j]+' — Locked, still in progress':'Choose '+names[j],x,y,W,H,s.picks[s.seat]===j),
    col=ROSTER[j].color,chosen=s.picks[s.seat]===j,
    other=s.picks[1-s.seat]===j,rim=hit?white:chosen?colors[s.seat]:other?colors[1-s.seat]:'#454561',
    k=wide?9:11,B=wide?29:31,D=H-B+1,up=hit&&!calm?5:0;
@@ -10150,6 +10151,16 @@ function makeArenaArt(){
    ss=min(W/(j===5?56:30),D/(j===5?46:32))*(hit?1.06:1);
   g.translate(0,D*.47);g.scale(ss,ss);g.drawImage(src,-hx,-hy,96,96);
   g.restore();
+  if(locked){
+   const cx=x+W*.5, gold='#ffda62', size=min(D*.32,W*.4);
+   g.save();tile(x,y,W,H,k,'#08091adb');g.clip();
+   g.translate(cx+k*.2,y+D*.28);g.scale(size/32,size/32);
+   g.strokeStyle=gold;g.lineWidth=4;g.beginPath();g.arc(0,-5,8,Math.PI,2*Math.PI);
+   g.lineTo(8,0);g.stroke();g.fillStyle=gold;g.fillRect(-12,-4,24,18);
+   g.fillStyle=ink;g.fillRect(-2,1,4,8);g.restore();
+   label('STILL IN',cx,y+D*.62,D*.22,white,'center',W-k-6);
+   label('PROGRESS',cx-k*.24,y+D*.85,D*.22,gold,'center',W-k-6);
+  }
   tile(x,y+H-B,W-k+k*B/H,B,k*B/H,hit?white:chosen?colors[s.seat]:'#17172f');
   label(ROSTER[j].short,x+W/2-k*.38,y+H-B*.50,wide?21:25,hit||chosen?ink:white,'center',W-k-6,.04,0,.45);
   tile(x,y,W,H,k,null,rim,chosen||hit?4:1.5);
@@ -10317,6 +10328,7 @@ window.ArenaHome=(()=>{
  }
  function slide(n){mapPick=n;newMap();sfx('map_change',640,.5,.96)}
  function select(i){
+  if(!okPick(i))return;
   pick[seat]=i;last[seat]=i;pop[seat]=1;F=fighters();
   sfx('fighter_lock_in',seat?920:360,.56,1+i*.035)
  }
@@ -10349,7 +10361,7 @@ window.ArenaHome=(()=>{
   if(id==='pass'){stopInputs();PassUI.show();return}
   if(id==='chest'||id==='gear'){EWVault.shop(duo?seat:0,id==='gear');return}
   if(id.startsWith('pick')){select(+id.slice(4));return}
-  if(id==='roll'){select(cyclePick(pick[seat],1+Math.floor(Math.random()*(ROSTER.length-1))));return}
+  if(id==='roll'){select(cyclePick(pick[seat],1+Math.floor(Math.random()*(playable.length-1))));return}
   if(id==='prev'||id==='next'){slide((mapPick+1+(id==='prev'?6:1))%7-1);return}
   if(id==='easy'||id==='hard'){
    cpuLv=max(1,min(7,cpuLv+(id==='hard'?1:-1)));sfx(cpuLv===7?'level_7_warning':'cpu_level_tick',640,.5,1);return
@@ -10368,6 +10380,7 @@ window.ArenaHome=(()=>{
    let b=btns.get(id);
    if(!b){
     b=document.createElement('button');b.type='button';b.dataset.action=id;
+    if(id.startsWith('pick')&&!okPick(+id.slice(4))){b.disabled=true;b.title='🔒 Still in progress';b.style.cursor='not-allowed'}
     if(id==='dismiss'){b.tabIndex=-1;b.setAttribute('aria-hidden','true')}
     b.onpointerenter=e=>{if(e.pointerType!=='touch'){
      if(id.startsWith('pick')&&audioIntroStarted)sfx('fighter_hover',120+Number(id.slice(4))*1040/(ROSTER.length-1),.32,1+Number(id.slice(4))*.055);

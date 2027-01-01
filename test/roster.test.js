@@ -13,19 +13,19 @@ test('saved picks keep their identity and all ten fighters have distinct sprite 
   const profile = {};
   for (const pick of ROSTER.keys()) {
     applyChange('player', profile, { k: 'prefs', pick });
-    assert.equal(profile.pick, pick);
+    assert.equal(profile.pick, pick < 5 ? pick : 4);
   }
   for (const pick of [-1, 10, 5.5, '5', null, undefined, NaN]) {
     assert.equal(okPick(pick), false);
     applyChange('player', profile, { k: 'prefs', pick });
-    assert.equal(profile.pick, 9);
+    assert.equal(profile.pick, 4);
   }
 });
 
-test('duels and CPU tickets accept any two valid fighter IDs, including mirrors', () => {
+test('duels and CPU tickets accept only unlocked fighter IDs, including mirrors', () => {
   const { picks } = require('../round');
   for (const a of ROSTER.keys())
-    for (const b of ROSTER.keys()) assert.ok(picks([a, b]));
+    for (const b of ROSTER.keys()) assert.equal(picks([a, b]), a < 5 && b < 5);
   for (const bad of [null, [], [5], [5, 6, 7], [1, -1], [10, 4], [0, 9.1], ['7', 2], [, 4]])
     assert.equal(picks(bad), false);
 });
