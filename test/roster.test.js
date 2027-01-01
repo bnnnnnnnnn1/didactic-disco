@@ -29,3 +29,11 @@ test('duels and CPU tickets accept any two valid fighter IDs, including mirrors'
   for (const bad of [null, [], [5], [5, 6, 7], [1, -1], [10, 4], [0, 9.1], ['7', 2], [, 4]])
     assert.equal(picks(bad), false);
 });
+
+test('standalone HTML has the same fighter metadata as the referee', () => {
+  const fs = require('node:fs');
+  const html = fs.readFileSync(require.resolve('../ew_smash.html'), 'utf8');
+  const roster = fs.readFileSync(require.resolve('../roster'), 'utf8');
+  const declaration = source => source.match(/const ROSTER = \[[\s\S]*?\];/)[0];
+  assert.equal(declaration(html), declaration(roster));
+});
