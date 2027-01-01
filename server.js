@@ -197,6 +197,16 @@ function createGame({
       ch.rm.add(i);
       return relay(ch, i, { t, ep: ch.ep });
     }
+    if (t === 'started' && i === 1 && ch.round && ch.ep === d.ep)
+      return relay(ch, 0, { t, ep: ch.ep });
+    if (t === 'cancelGo' && i === 0 && ch.round && ch.ep === d.ep) {
+      ch.round = null;
+      ch.ready = false;
+      ch.finished = false;
+      relay(ch, 0, { t: 'lobby' });
+      relay(ch, 1, { t: 'lobby' });
+      return;
+    }
     if (ch.round) {
       const r = ch.round;
       if (d.ep !== ch.ep) return;

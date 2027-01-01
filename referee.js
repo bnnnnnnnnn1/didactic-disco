@@ -304,14 +304,14 @@ if(!au){f.spent=0;f.grasp=0}
 if(f.grasp>0){for(const q in i)if(q!='pure')i[q]=0;f.vx*=.7;
  if(f.stun>0){f.grasp=0;say(f.x,f.y-150,f.col,'ECLIPSE LOST!',70)}
  else{const k=f.face;if(f.grasp%3==0)for(let j=0;j<6;j++)add({x:f.x+k*R(0,230),y:f.y-R(0,100),vy:-2,col:f.col,s:8,life:16});
-  if(!--f.grasp){const d=(o.x-f.x)*k;for(let j=1;j<6;j++)burst(f.x+k*j*45,f.y-45,f.col,8,12);shake=14;sfx('soldier_slash',f.x,1.5,.7);
-   if(Math.abs(d)<410&&Math.abs(o.y-f.y)<220&&o.stock>0&&o.inv<=0){novaStart(f,o);return}
+  if(!--f.grasp){for(let j=1;j<6;j++)burst(f.x+k*j*45,f.y-45,f.col,8,12);shake=14;sfx('soldier_slash',f.x,1.5,.7);
+   if(o.stock>0){o.x=max(STAGE_L+24,min(STAGE_R-24,f.x+k*120));o.y=f.y;o.vx=o.vy=0;o.inv=0;o.guarding=false;o.guard=0;novaStart(f,o);return}
    f.spent=1;f.lock=20;say(f.x,f.y-150,'#aaaaaa','MISSED!',60)}}}
 else if(f.v&&au&&i.i&&!f.spent&&f.aura<340&&f.stun<=0&&!(f.lock>0)&&o.stock>0){f.spent=1;f.grasp=16;f.inv=min(f.inv,5);sfx('beam_charge',f.x)}
 if((f==F[0]||two)&&i.i&&f.meter>=100&&(f.stun>0||f.lock>0))say(f.x,f.y-130,'#aaaaaa','ULT BLOCKED!',30);
-if(fire&&f.gap&&f.stun<=0&&!(f.lock>0)&&o.stock>0&&Math.abs(o.x-f.x)<700){zStart(f,o);return}
+if(fire&&f.gap&&f.stun<=0&&!(f.lock>0)&&o.stock>0){zStart(f,o);return}
 if(fire&&f.ew&&!au&&f.stun<=0&&!(f.lock>0)&&o.stock>0){finStart(f,o);return}
-if(fire&&!au&&f.stun<=0&&!(f.lock>0)){later.push([2,()=>{boom(f.x,f.y-40,f.col);for(let j=1;j<7;j++)ring(f.x,f.y-40,j%2?f.col:'#fff',j*45,32);flash=10;ultHit=1;hit(f,o,f.cm?37:22,15,.06,55,Math.sign(o.x-f.x)||1);ultHit=0}]);if(f.v){later.push([5,()=>{o.frozen=22;say(o.x,o.y-150,f.col,'MIRROR NIGHT',90)}]);raise(f,f.x-90);raise(f,f.x+90);say(640,250,f.col,'ECLIPSE SOVEREIGN',70)}else if(f.cm){for(let j=0;j<6;j++)later.push([14+j*8,()=>drop(f,o.x+R(-150,150),52)]);say(640,250,f.col,'MAD HATTER!',90)}else if(f.id===5){
+if(fire&&!au&&f.stun<=0&&!(f.lock>0)){later.push([2,()=>{f.face=o.x<f.x?-1:1;o.x=max(STAGE_L+24,min(STAGE_R-24,f.x+f.face*120));o.y=f.y;o.vx=o.vy=0;o.inv=0;o.guarding=false;o.guard=0;o.m=null;boom(f.x,f.y-40,f.col);for(let j=1;j<7;j++)ring(f.x,f.y-40,j%2?f.col:'#fff',j*45,32);flash=10;ultHit=1;hit(f,o,f.cm?37:22,15,.06,55,f.face);ultHit=0}]);if(f.v){later.push([5,()=>{o.frozen=22;say(o.x,o.y-150,f.col,'MIRROR NIGHT',90)}]);raise(f,f.x-90);raise(f,f.x+90);say(640,250,f.col,'ECLIPSE SOVEREIGN',70)}else if(f.cm){for(let j=0;j<6;j++)later.push([14+j*8,()=>drop(f,o.x+R(-150,150),52)]);say(640,250,f.col,'MAD HATTER!',90)}else if(f.id===5){
  say(640,250,f.col,'FINAL LAP!',88);f.cd.dash=0;
  for(let j=0;j<3;j++)later.push([12+j*12,()=>{const x=o.x;ring(x,520,f.col,55,24);meteor(f,x)}])
 }else if(f.id===7){
@@ -500,7 +500,12 @@ function ultGate(f,o,i){
  if(f.wind>0){if(f.stun>0){f.wind=0;f.meter=50;return false}
   for(const q in i)if(q!='pure')i[q]=0;f.vx*=.7;
   if(--f.wind)return false;
-  if(inUlt(f,o)&&o.stock>0&&o.inv<=0){f.meter=0;f.fresh=1;f.rep=0;f.jf=0;return true}
+  if(o.stock>0){
+   // A full-meter ultimate should not miss because the opponent dodged during startup.
+   f.face=o.x<f.x?-1:1;o.x=max(STAGE_L+24,min(STAGE_R-24,f.x+f.face*120));o.y=f.y;
+   o.vx=o.vy=0;o.inv=0;o.guarding=false;o.guard=0;o.m=null;
+   if(inUlt(f,o)){f.meter=0;f.fresh=1;f.rep=0;f.jf=0;return true}
+  }
   f.meter=50;say(f.x,f.y-150,f.col,'WHIFF!',40);return false}
  if(i.i&&f.meter>=100&&!(f.aura>0)&&f.stun<=0&&!(f.lock>0)&&o.stock>0){f.wind=ULT_WIND;f.m=null;f.buf={};for(const key in i)if(key!='pure')i[key]=0;say(f.x,f.y-150,f.col,'ULT!',f.wind);sfx('beam_charge',f.x)}
  return false}
