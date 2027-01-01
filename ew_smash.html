@@ -1841,7 +1841,7 @@ function mixAudio(){if(!AC)return;const t=AC.currentTime,play=mode=='play',live=
  loop('stage_space_hum',live&&Z?.n=='DEEP SPACE'?.7:0,sfxBus,.45);
  loop('moving_platform_motor',live&&Z?.move?.72:0,sfxBus,.4);
  Score.mix(t)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode=='play'&&!net&&!paused){paused=true;c.style.filter='brightness(.4)'}if(AC&&audioIntroStarted)document.hidden?AC.suspend():AC.resume()});
+document.addEventListener('visibilitychange',()=>{hiddenAt=performance.now();hiddenAcc=0;if(document.hidden){for(const k in P)delete P[k];for(const k in K)delete K[k]}if(AC&&audioIntroStarted)document.hidden?AC.suspend():AC.resume()});
 const c=document.getElementById('c'),TAU=Math.PI*2,R=(a,b)=>a+Math.random()*(b-a),min=Math.min,max=Math.max;
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const K={},P={};
@@ -7380,8 +7380,9 @@ if(mode=='over'&&winner){
 }
 const cq=cine>0&&F.find(q=>q.cm&&q.aura>350);if(cq){const o=fg.get(hatT,cq.x,cq.y-270);o.scale.set(min(6,(71-cine)/4));o.rotation=Math.sin(frame*.15)*.15}
 EWVault.afterFrame();bk.end();ch.end();fg.end();hp.end();B.end();Q.end();RB.end();RF.end()}
-let acc=0;
-app.ticker.add(()=>{if(window.PassUI?.open()){if(mode!=='title'||net)PassUI.close();else{if(AC&&audioIntroStarted)mixAudio();acc=0;return}}if(window.EWVault?.isOpen()){if(mode!=='title'||net){EWVault.close()}else{if(AC&&audioIntroStarted)mixAudio();acc=0;return}}acc+=min(100,app.ticker.deltaMS);while(acc>=1000/60){if(!net||!net.live){if(proof&&mode==='play'){if(paused){mixAudio();for(const k in P)delete P[k]}else soloStep()}else tick()}else if(!netStep()){acc=min(acc,50);break}acc-=1000/60}app.stage.visible=!window.ArenaHome?.update();if(app.stage.visible)draw();netUI()})}
+let acc=0,hiddenAcc=0,hiddenAt=performance.now();
+app.ticker.add(()=>{if(document.hidden){acc=0;return}if(window.PassUI?.open()){if(mode!=='title'||net)PassUI.close();else{if(AC&&audioIntroStarted)mixAudio();acc=0;return}}if(window.EWVault?.isOpen()){if(mode!=='title'||net){EWVault.close()}else{if(AC&&audioIntroStarted)mixAudio();acc=0;return}}acc+=min(100,app.ticker.deltaMS);while(acc>=1000/60){if(!net||!net.live){if(proof&&mode==='play'){if(paused){mixAudio();for(const k in P)delete P[k]}else soloStep()}else tick()}else if(!netStep()){acc=min(acc,50);break}acc-=1000/60}app.stage.visible=!window.ArenaHome?.update();if(app.stage.visible)draw();netUI()});
+setInterval(()=>{const now=performance.now(),elapsed=Math.max(0,now-hiddenAt);hiddenAt=now;if(!document.hidden||mode!=='play'||paused){hiddenAcc=0;return}hiddenAcc=Math.min(2000,hiddenAcc+elapsed);let steps=0;while(hiddenAcc>=1000/60&&steps++<120){if(net?.live){if(!netStep()){hiddenAcc=Math.min(hiddenAcc,50);break}}else if(proof)soloStep();else tick();hiddenAcc-=1000/60}},1000/30)}
 
 let net=null,NH=[0,0],NP=[0,0],peer=null;
 const $=id=>document.getElementById(id),status=t=>{$('st').textContent=t},send=m=>net?.conn.open&&net.conn.send(m);
