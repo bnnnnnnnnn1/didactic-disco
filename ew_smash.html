@@ -2012,7 +2012,8 @@ function syncPalette(f,i){
  f.paint=skin?.palette; f.swatch=skin?.css; f.col=skin?.color||f.nativeCol
 }
 function skinFX(f){return f.paint?.[3]??hex(f.col)}
-function fxShade(f,n,fallback){return f?.paint?.[n]??fallback}
+const awakenedFx={7:[0x140629,0x39165b,0x7232d1,0xb875ff,0xe5a6ff],9:[0x122766,0x146984,0x009da0,0x39ffbb,0x93fff2],10:[0x040820,0x152c64,0x139bff,0x56dfff,0xffffff]};
+function fxShade(f,n,fallback){return f?.paint?.[n]??awakenedFx[f?.pal]?.[n]??fallback}
 const fighters=()=>[0,1].map(i=>{
  const id=pick[i],{base,color,pal}=ROSTER[id],f=make(i?860:420,color,'#112',i?-1:1);
  return Object.assign(f,{id,pal,nativeCol:color,v:base===1,cm:base===2,gap:base===3,tx:base===4,ew:id===0||id===8})
@@ -3551,7 +3552,7 @@ function jointArt(kit,transform,scale,ink){
  return {layer,bone}
 }
 
-function gapRig(A,i){
+function gapRig(A,i,awake=false){
 const mix=(p,q,k)=>p.map((n,j)=>n+(q[j]-n)*k),idle=(b=0)=>[16-b*.25,-29+b*.55,-12,-21+b,8.5,-3,-9.5,-3,-1,1+b];
 let v,flow=3,ph=i/12*TAU,ant=0,hitF=-1,rot=0,shut=0,float=0;
 if(A=='idle'){float=Math.sin(ph)*1.6;v=idle(Math.sin(ph)*1.3);flow=4+Math.sin(ph)*2;shut=i==9}
@@ -3575,8 +3576,7 @@ const[a,b,c2,d,e,f,g,h,ln,dy]=v,ca=Math.cos(rot),sa=Math.sin(rot),DY=dy+float;
 const pivot=A==='spin'||A==='hurt'?34:24;
 const T=([X,Y])=>[48+X*ca-(Y+pivot)*sa,82-pivot+X*sa+(Y+pivot)*ca];
 const {poly,line,oval,finish}=pixelKit();
-const W=0xffffff,S=0xc3c9d8,M=0x6d7388,L=0x555a70,R=0x3b3f52,
- C=0x2d2f40,D=0x1b1c29,N=0x0e0e17,K=0x05050a,
+const [W,S,M,L,R,C,D,N,K]=awake?[0xffffff,0x56dfff,0x139bff,0x3161c8,0x28428c,0x152c64,0x101c4c,0x070e2d,0x040820]:[0xffffff,0xc3c9d8,0x6d7388,0x555a70,0x3b3f52,0x2d2f40,0x1b1c29,0x0e0e17,0x05050a],
  hip=[ln*.2,-24+DY*.8],ch=[ln*.65,-38+DY],H=[Math.round((ln*1.05+1)*2)*.5,Math.round((-52+DY*1.15)*2)*.5],
  flare=A==='lift'||ant>2||hitF>=0&&hitF<2,
  add=([x,y],u,t)=>[x+u,y+t],
@@ -3786,7 +3786,11 @@ const W=0xffffff,S=0xc3c9d8,M=0x6d7388,L=0x555a70,R=0x3b3f52,
  mark(body(-3,.5),1.8,2.6,D);mark(body(-3,.5),.82,1.6,W);
  if(A==='vCross')arm(-6,body(5,5),false);
  if(crossing)arm(5,A==='vCross'?body(-5,6):[min(a,39),b],true);
- return finish([...T(H),rot+br],0x090719,1,0x6d7388,.5)
+ if(awake)for(const k of [-1,1]){
+   hood(S,6*k,-6,16*k,-20,11*k,-5,19*k,-11,11*k,0);
+   hood(W,7*k,-6,16*k,-20,10*k,-6);mark(head(2,-6),2,4,S);
+ }
+ return finish([...T(H),rot+br],0x090719,1,awake?S:0x6d7388,.5)
 }
 
 // Ew = boxer, Vantax = low assassin with kicks, CM = loose showman. Attacks are [wind-up, strike].
@@ -3895,7 +3899,7 @@ const scale=giant?2:1,kit=pixelKit(giant?200:96,giant?176:96,2),
  y=y*.84+pivot;
  return [scale*((giant?45:48)+x*ca-y*sa),scale*((giant?80:82)-pivot+x*sa+y*ca)]};
 const I=0x070908,K=0x0c100f,V=0x191f1d,F=0x3a4440,N=0x55605b,S=0x9aa8a2,
- W=0xf4fff6,Q=0xdfe8e4,G=au?0xbfffd2:0x2bff66,L=0x6dff5a,M=0x23b52e,D=0x0f6a1c,J=0x0a4413,
+ W=0xf4fff6,Q=0xdfe8e4,G=P.awake?0x39ffbb:au?0xbfffd2:0x2bff66,L=P.awake?0x93fff2:0x6dff5a,M=P.awake?0x009da0:0x23b52e,D=P.awake?0x146984:0x0f6a1c,J=P.awake?0x122766:0x0a4413,
  BK=[F,V,I],GN=[L,M,D],WT=[W,Q,S];
 const {layer,bone}=jointArt(kit,T,scale,I),{p,b,l,o}=layer(),
  hip=[ln*.25,-31+dy],ch=[ln*.65,-47+dy],H=[ln*.95+1,-63+dy],
@@ -4061,6 +4065,13 @@ if(A=='lift'){box(22,-70,12,16,G,.5);for(let n=0;n<4;n++)line([23,-69+n*6],[30+n
 if(A=='spin')for(let n=0;n<3;n++){const q=i/16*TAU+n*TAU/3;sq(Math.cos(q)*24,-40+Math.sin(q)*24,n%2?2.4:1.6,n%2?G:W)}
 if(au)for(let n=0;n<2;n++){const x=-20+n*9,y=-70+((n*13+i*3)%48);sq(x,y,.8,n%2?G:W)}
 if(glitch)for(let j=0;j<4;j++){const y=-60+(j*11+i*3)%42,x=ln-14+(j%2)*13;l(j%2?G:Q,.65,x,y,x+7+j,y)}
+if(P.awake){
+ const {b,p,l}=layer(...H);
+ b(D,-11,-18,-6,-13,0,-23,6,-13,11,-18,8,-9,-8,-9);
+ l(G,1.6,-11,-18,-6,-13,0,-23,6,-13,11,-18);
+ p(W,-3,-14,0,-19,3,-14,0,-10);
+ for(const k of [-1,1])l(G,1.5,8*k,-5,15*k,-10,19*k,-8,24*k,-14);
+}
 return kit.finish([...T(H),rot+(face===2?-.13:face===1?.055:0)],0x080c15,scale,au?L:G,giant?1:.65)}
 
 // Local frames follow the bones, so buckles, gauntlets and seams move with them.
@@ -4524,9 +4535,9 @@ shoulder:[-.3,.3,2,-8,-.2,0,.2],back:[-.9,-.6,4,9,.1,0,0],crush:[.55,.8,17,0,0,0
 stagger:[-.35,-.25,5,-12,-.35,0,0],knee:[.6,.4,16,-2,.1,0,0],down:[0,.2,0,-6,-1.5,0,0],tumble:[.7,.5,0,0,0,14,0]};
 // TEXOS. Ivory enamel, silver filigree and the eclipse slit in a porcelain mask.
 // All transformations happen on the articulated figure, before pixel sampling.
-function texArt(A,i,impact){
+function texArt(A,i,impact,novaForm=false){
  const {poly,line,finish}=pixelKit(),
-  B=0x13122a,L=0x2a2840,N=0x575581,D=0x8d8aac,S=0xc6c4dc,T=0xe0e3fc,W=0xf6f6ff,F=0xffffff,
+  [B,L,N,D,S,T,W,F]=novaForm?[0x0a041e,0x17072e,0x250e50,0x441885,0x6936ad,0x9e4aff,0x39165b,0xe5a6ff]:[0x13122a,0x2a2840,0x575581,0x8d8aac,0xc6c4dc,0xe0e3fc,0xf6f6ff,0xffffff],
   cos=Math.cos,sin=Math.sin,cl=(x)=>Math.max(0,Math.min(1,x)),
   t=i*TAU/12,w=sin(t),z=cos(t),run=A==='run',guard=A==='guard',aloof=A==='aloof',wide=A==='vWide',
   spin=A==='spin',jump=A==='jmp'||A==='air',teet=A==='teeter',mad=A==='annoyed',point=A==='point',
@@ -4646,6 +4657,11 @@ function texArt(A,i,impact){
  P(S,-9,-25,-4,-21,0,-15,-4,-16);P(F,-9,-25,-5,-22,-2,-18);
  {
   const {edged:q,fill:p,pen:l,gem:g}=plane(head,angle);
+  if(novaForm){
+   q(N,-6,1,-17,-18,-5,-11,-2,-17,1,-8,10,-15,6,-1);
+   l(T,1,-6,-3,-16,-17,-4,-10,-2,-16,1,-7,10,-15);
+   g(F,-2,-10,1.7,4);
+  }
   q(S,-5,-5,-1,-7,4,-6,6,-3,7,1,4,6,1,7,-4,4,-6,0);
   p(W,-4,-4,-1,-6.8,3.8,-5.9,5.8,-2.7,6.5,1,3.3,5.8,-1,4,-4,0);
   p(F,-3,-4,-.5,-6.6,3,-5.8,4,-3,.8,-1);
@@ -4696,13 +4712,13 @@ function texArt(A,i,impact){
  J(L,-4.9,-13.2,3.1,1.15);J(F,-4.9,-13.2,1.9,1.5);J(N,-4.9,-13.2,.85,1.5);
  limb(elbow,ch(...h),true,true);
  if(aloof||guard)limb(fe,fh,false,true);
- return finish([...world(...head),angle+bank],B,1,W,.5)
+ return finish([...world(...head),angle+bank],B,1,novaForm?T:W,.5)
 }
-function texHit(type,i){
+function texHit(type,i,novaForm=false){
  const key=TXR[type]||TXR.gut,spring=i<3?(i+1)/3:Math.exp(-(i-3)/8)*Math.cos((i-3)*.36);
  const pose=key.map(v=>v*(type==='down'||type==='tumble'?1:spring));
  pose.stagger=type==='stagger';pose.fallen=type==='down';pose.tumble=type==='tumble';pose.sweep=type==='sweep';
- return texArt('hurt',i,pose)
+ return texArt('hurt',i,pose,novaForm)
 }
 // Feather the silver keyline without blurring the armour or the facial planes.
 function ringGlow(t){
@@ -4737,8 +4753,124 @@ function txAnim(f){const since=frame-(f.rxAt??-999);
  if(f.rx=='down'){if(since<50&&f.ground)return['rx_down',0];if(since<66&&f.ground)return['rx_knee',8+((since-50)>>1)]}
  else if(since<32)return['rx_'+f.rx,min(15,since>>1)];
  return f.stun>0?['rx_stagger',8+((frame>>2)%6)]:null}
-for(const id of PALETTES.slice(5))PAL[id]??=PAL[0];
-const cache={},sprite=(p,A,i)=>cache[p+A+":"+i]||(cache[p+A+":"+i]=p==5?ringGlow(A.startsWith('rx_')?texHit(A.slice(3),i):texArt(A,i)):rig(PAL[p],A,i));
+// Rave and Gretz share attack keyframes, but their joints articulate independently.
+function racerArt(crab,A,i){
+ const kit=pixelKit(),phase=i*TAU/12,s=Math.sin(phase),c=Math.cos(phase),
+  run=A==='run',air=A==='jmp'||A==='spin',hurt=A==='hurt'||A==='flinch',
+  turn=A==='spin'?i*TAU/16:A==='hurt'?-i*TAU/8:0,
+  T=([x,y])=>[48+x*Math.cos(turn)-(y+30)*Math.sin(turn),52+x*Math.sin(turn)+(y+30)*Math.cos(turn)],
+  {layer,bone}=jointArt(kit,T,1,0x150d22),{l,p,b,o}=layer(),
+  ink=0x170e24,white=0xfff9e6,red=crab?0xff5026:0xe51b37,low=crab?0xbc2530:0x9d122e,
+  dark=0x600f2e,hot=crab?0xffab41:0xff5460,ice=0x91fdff,
+  blend=(a,b,k)=>a.map((v,j)=>v+(b[j]-v)*k),
+  idle=[14,-29+s,-12,-22-s,9,-3,-9,-3,1,s*1.25],
+  hit=i>=4&&i<8,guard=A==='guard',cheer=A==='vSky'||A==='vFlex';
+ let v=POSE[A]||idle;
+ if(run)v=[s*17,-32+c*6,-s*17,-31-c*6,-s*16,-3-max(0,c)*12,s*16,-3-max(0,-c)*12,9,Math.abs(s)*3];
+ if(A==='jmp')v=blend(POSE.jump,POSE.fall,i/7);
+ if(A==='point'||A==='annoyed')v=[25,-42+s*3,-9,-22,10,-3,-10,-3,4,1+s];
+ if(A==='teeter')v=[16,-44+s*9,-12,-40-s*9,11,-3,-6,-9,3+s*6,1];
+ if(Array.isArray(v[0]))v=i<4?blend(idle,v[0],(i+1)/4):hit?blend(v[0],v[1],[.81,1.08,1.03,1][i-4]):blend(v[1],idle,((i-7)/4)**1.5);
+ let [a,h,d,e,fx,fy,gx,gy,lean,dip]=v;
+ if(crab){
+  const x=lean*.42,y=-27+dip*.72,body=layer(x,y,lean*.012);
+  // Four pairs of jointed legs scuttle in alternating phases.
+  for(const k of [-1,1])for(let j=3;j>=0;j--){
+   const z=phase+j*1.7+k,step=run?Math.sin(z)*7:0,
+    foot=k*(13+j*6)+step,end=-1-(air?7+j:run?max(0,Math.cos(z)*12):0),
+    bend=k*(17+j*5)+step*.6,cy=y+9-j*1.7,
+    leg=[x+k*7,y+7,bend,cy,foot,end-5,foot+k*2,end];
+   l(ink,5,...leg);l(j>1?low:red,3.4,...leg);l(hot,1.2,bend-k*2,cy,bend,cy,foot,end-6);
+   p(white,foot-1,end-5,foot+1,end-5,foot+k*2,end);
+  }
+  // Hinged pincers open in anticipation, snapping closed on contact.
+  function claw(k,u,v){
+   const front=k>0,sh=x+11*k,reach=front?max(13,min(31,u+8)):min(-15,max(-31,u-10)),
+    X=guard?k*12:run?k*(24+s*3):reach,Y=guard?-40:run?y-4+s*5*k:min(-11,v-6),
+    angle=k*(cheer?-1.25:guard?-.92:hit?(A==='up'?-1.25:A==='quake'||A==='down'?.6:0):-.52+s*.18*k),
+    jaw=hit||guard?1:4+c*1.5,arm=[sh,y+3,sh+k*9,y+6,X,Y];
+   l(ink,7,...arm);l(low,5,...arm);l(hot,1.6,...arm);
+   const {p,b,l:detail}=layer(X,Y,angle,k,1);
+   b(low,-8,2,-6,-7,2,-10,10,-9,15,-jaw,5,-jaw-1,1,0,6,jaw,14,jaw,9,9,0,10,-6,7);
+   p(red,-7,1,-5,-6,3,-9,10,-8,14,-jaw-1,4,-jaw-2,-1,0,5,jaw+1,12,jaw+1,6,7,-4,6);
+   p(hot,-5,-4,2,-9,10,-8,13,-jaw-1,6,-6,0,-5);
+   p(white,8,-8,14,-jaw,10,-jaw-1);p(white,9,jaw,14,jaw,10,7);
+   detail(white,1.4,-4,-4,0,-7,4,-7);detail(dark,1,-4,2,0,5);
+  }
+  claw(-1,d,e);
+  const B=body;
+  B.b(low,-19,-3,-13,-11,-5,-13,10,-12,18,-5,20,4,12,12,-8,13,-17,7);
+  B.p(red,-18,-3,-12,-10,8,-11,16,-6,18,2,10,8,-9,8,-16,4);
+  B.p(hot,-17,-4,-11,-10,8,-11,15,-6,4,-8,-8,-7);
+  B.p(0xffcc7e,-10,4,11,3,9,10,2,12,-6,10);
+  B.l(ink,1.6,-3,3,1,5,7,3);B.l(white,1,0,4,5,3);
+  for(const k of [-1,1]){
+   const pos=k*8+2,H=-15+k*s;
+   B.l(ink,6,k*6,-6,pos,H);B.l(hot,4,k*6,-6,pos,H);
+   B.o(white,pos,H,5,6,true);B.o(ink,pos+1,H,3.3,hurt||i===9?.6:4.4);
+   if(!hurt&&i!==9)B.o(ice,pos+2,H-2,1.25);
+  }
+  // Racing visor with a checker band and two swept fins.
+  B.b(ink,-14,-19,-18,-27,-10,-24,-5,-29,7,-28,12,-23,19,-21,14,-19,-4,-21);
+  B.p(red,-13,-22,-7,-25,-5,-28,7,-27,11,-23,15,-22);
+  for(let j=0;j<8;j++){const X=-10+j*3,Y=-24+2*(j%2);B.p(white,X,Y,X+2.8,Y,X+2.8,Y+2,X,Y+2)}
+  B.l(ice,1,-13,-19,-3,-20,14,-19,18,-21);
+  claw(1,a,h);
+  return kit.finish([...body.at(1,-12),turn],ink,1,hot,.5)
+ }
+ // Gretz wears striped skates, a maple hoodie and a knit toque.
+ const navy=0x22243c,blue=0x474967,skin=0xffbd88,x=lean*.7,y=-37+dip,H=[lean+2,-50+dip];
+ function skate(k,u,v){
+  const knee=[(u+lean)*.45+4,(v-21+dip)*.5],leg=[k*4,-21+dip,...knee,u,v-3];
+  l(ink,9,...leg);l(navy,7,...leg);l(blue,2,...leg);
+  l(white,2,u-3,v-6,u+3,v-6);l(red,2,u-3,v-8,u+3,v-8);
+  const shoe=layer(u,v,air?k*.35:0);
+  shoe.b(navy,-4,-5,3,-5,5,-2,9,-1,9,1,-4,1);
+  shoe.l(white,1,1,-4,4,-4,2,-2,6,-2);shoe.l(ice,1.6,-4,2,7,2,9,1);
+ }
+ function sleeve(k,u,v){
+  const elbow=[(x+u)*.5+k*6,(v+y)*.5+6],arm=[x+k*5,y+2,...elbow,u,v];
+  l(ink,10,...arm);l(k>0?red:low,8,...arm);l(k>0?hot:red,2,...arm);
+  const cuff=bone(elbow,[u,v]),z=cuff.d;
+  cuff.l(white,2,z-6,-3,z-6,3);cuff.l(dark,2,z-3,-3,z-3,3);
+  o(navy,u,v,5,4.8,true);l(blue,2,u-3,v-1,u+2,v-2,u+3,v);
+  l(white,1.4,u-2,v+1,u+2,v+1);
+ }
+ skate(-1,gx,gy);skate(1,fx,fy);sleeve(-1,d,e);
+ const B=layer(x,y,lean*.025);
+ B.b(low,-11,-1,-8,-7,6,-6,10,0,9,11,11,18,-10,18,-8,9);
+ B.p(red,-7,-2,6,-5,9,0,7,11,9,15,-6,15,-8,4);
+ B.l(hot,1.5,-6,1,-4,11,-6,14);B.l(white,1.6,-9,16,10,16);
+ B.l(low,1.5,-6,13,-3,10,5,10,8,13);
+ B.p(white,1,0,3,3,5,2,4,5,7,4,6,6,7,7,2,8,2,10,1,10,1,8,-4,7,-3,6,-4,4,-1,5,-2,2,0,3);
+ B.b(low,-5,-6,-16,-13,-14,-5,-11,0,-5,2,7,-3);B.l(hot,2,-14,-9,-9,-3,0,-1);
+ B.l(white,1,-5,-3,-6,6);B.l(white,1,6,-3,7,4);
+ const head=layer(...H,lean*.017),hair=0x5e2733;
+ head.o(hair,-1,0,11,11,true);head.o(skin,2,1,9,9,true);
+ head.p(hair,-11,-4,9,-5,6,-1,5,-3,1,0,1,-3,-4,2,-5,6,-10,7,-8,3,-13,4);
+ head.o(skin,-6,4,2,2,true);
+ for(const u of [1,8]){
+  head.o(ink,u,2,1.4,hurt||i===9?.4:2.1);
+  head.l(ink,1.1,u-2,-1,u+1,u===1?0:-2);
+  head.l(0xef785b,1.5,u-1,5,u+1,5);
+ }
+ head.l(ink,1,3,6,5,7,7,6);
+ head.b(red,-12,-4,-11,-11,-6,-15,3,-16,9,-12,11,-4);
+ head.p(hot,-9,-10,-5,-14,2,-15,8,-11);
+ head.o(white,-2-s,-17,4,3.8,true);
+ head.b(low,-12,-9,9,-10,12,-7,12,-4,-12,-3);
+ head.l(white,2,-11,-6,10,-7);
+ sleeve(1,a,h);
+ return kit.finish([...T(H),turn+lean*.017],ink,1,hot,.5)
+}
+
+function evolvedArt(p,A,i){
+ if(p===6||p===8)return racerArt(p===6,A,i);
+ if(p===9)return adminRig({ew:2,awake:true},A,i);
+ if(p===10)return gapRig(A,i,true);
+ return A.startsWith('rx_')?texHit(A.slice(3),i,true):texArt(A,i,null,true)
+}
+const cache={},sprite=(p,A,i)=>cache[p+A+":"+i]||(cache[p+A+":"+i]=p>=6?evolvedArt(p,A,i):p==5?ringGlow(A.startsWith('rx_')?texHit(A.slice(3),i):texArt(A,i)):rig(PAL[p],A,i));
 const mine=f=>f.ew&&/^(orb|dash|quake)$/.test(f.m);
 function ewAnim(f){const t=f.t,q=(a,d)=>min(7,max(0,(t-a)/d|0));
 if(f.m=='dash')return t<24?['guard',0]:t<34?['side',min(3,q(24,3))]:['side',4+q(34,4)];
@@ -4853,22 +4985,22 @@ function ewMove(f){const v=Math.abs(f.vx),now=frame,since=k=>now-(f[k]??-999);
  if(since('koAt')<80)return['point',min(23,since('koAt')>>1)];
  return null}
 function anim(f){const m=f.m,t=f.t;
-if(f.pal==5&&(f.stun>0||!m)){const r=txAnim(f);if(r)return r}
-if(f.pal==0&&!(zf&&zf.f==f)&&(f.stun>0||!m)){const r=ewMove(f);if(r)return r}
+if(f.tx&&(f.stun>0||!m)){const r=txAnim(f);if(r)return r}
+if(f.ew&&!(zf&&zf.f==f)&&(f.stun>0||!m)){const r=ewMove(f);if(r)return r}
 if(f.stun<=0&&mine(f))return ewAnim(f);
 if(zf&&zf.f==f)return zf.t>105&&zf.t<308?['lift',5]:['idle',(frame/6|0)%12];
 if(f.gap&&f.stun<=0&&/^(orb|dash|quake)$/.test(m)){const[a,b,D]={orb:[10,20,34],dash:[8,14,26],quake:[30,52,70]}[m];return[{orb:'sever',quake:'lift',dash:'dash'}[m],t<a?t*4/a|0:t<=b?4+min(3,(t-a)>>1):8+min(3,(t-b)*4/(D-b)|0)]}
 if(f.stun>0)return f.stun>24?['hurt',(frame>>2)&7]:['flinch',3-min(3,f.stun>>2)];
 if(f.gap&&m=='air'){const[D,a,b]=M.air;return['air',t<a?t*4/a|0:t<=b?4+min(3,(t-a)>>1):8+min(3,(t-b)*4/(D-b)|0)]}
-if(f.pal==0&&m=='jab'){const n=f.str-1,[D,a,b]=STR[n];return[SNAME[n],n<4?(t<a?min(3,2+t):t<=b+2?4+min(3,t-a):8+min(3,(t-b-2)>>1)):(t<a?t*4/a|0:t<=b?4+min(3,(t-a)>>1):8+min(3,(t-b)*4/(D-b)|0))]}
-if(f.pal==0&&m=='air')return['flurry',t&15];
+if(f.ew&&m=='jab'){const n=f.str-1,[D,a,b]=STR[n];return[SNAME[n],n<4?(t<a?min(3,2+t):t<=b+2?4+min(3,t-a):8+min(3,(t-b-2)>>1)):(t<a?t*4/a|0:t<=b?4+min(3,(t-a)>>1):8+min(3,(t-b)*4/(D-b)|0))]}
+if(f.ew&&m=='air')return['flurry',t&15];
 if(m=='air'||m=='rise')return['spin',t&15];
 if(m){const[D,a,b]=m=='orb'?[28,12,18]:M[m];return[m,t<a?min(3,Math.sqrt(t/a)*4|0):t<=b?4+min(3,t-a>>1):8+min(3,Math.sqrt(max(0,t-b)/(D-b))*4|0)]}
 if(f.guarding)return['guard',0];
 if(!f.ground)return['jmp',max(0,min(7,(f.vy+12)/3|0))];
 if(Math.abs(f.vx)>1.5)return['run',(frame/3|0)%12];
 return['idle',(frame/6|0)%12]}
-function pose(f){const[A,i]=anim(f);return{tex:sprite(f.pal==0&&f.aura>0?3:f.pal,A,i),x:f.x,y:f.hide?-9999:f.m=='dash'&&f.pal==0&&f.t>=14&&f.t<24?-9999:f.y-(f.pal==0&&cine>0&&f.aura>0?min(40,70-cine):0),k:f.face}}
+function pose(f){const[A,i]=anim(f);return{tex:sprite(f.pal==0&&f.aura>0?3:f.pal,A,i),x:f.x,y:f.hide?-9999:f.m=='dash'&&f.ew&&f.t>=14&&f.t<24?-9999:f.y-(f.ew&&cine>0&&f.aura>0?min(40,70-cine):0),k:f.face}}
 
 // ---------- habits, matchup intros and reactions (looks only, apart from the short intro) ----------
 let intro=null;
@@ -4896,7 +5028,7 @@ function habitOf(f){const o=rival(f),toO=o?Math.sign(o.x-f.x)||f.face:f.face,awa
   if(!far)return{A:'idle',i:loop(6),k:toO};
   return t>18||mode=='title'?{A:'aloof',i:loop(8),k:mode=='title'?1:away}:null}
  if(t<28&&mode!='title')return null;
- if(f.pal==0)return{A:'bounce',i:loop(7)};
+ if(f.ew)return{A:'bounce',i:loop(7)};
  if(f.v){const c=t%210;return c>110&&c<180?{A:o&&toO!=f.face?'glanceB':'glanceF',i:0}:null}
  if(f.cm){const c=t%240;return c>150&&c<210?{A:'tip',i:min(11,(c-150)>>2)}:null}
  if(f.gap){const c=t%200;return c>140&&c<164?{A:'twitch',i:(c>>1)&7}:null}
@@ -6846,7 +6978,7 @@ const Z=f.cm||f.gap?1:HUMAN_SCALE;
 if(!f.hide&&(f.v&&f.aura>0||f.gap&&(f.aura>0||zf&&zf.f==f)))screenAura(pixB,pixF,f);
 if(f.gap&&!f.hide){const q=pose(f),o=bk.get(glow,q.x,q.y-55,skinFX(f),1);o.width=190+Math.sin(frame*.09)*14;o.height=230;o.alpha=.2+f.meter/500;gapAura(pixB,pixF,f,q.x,q.y,f.aura>0?1:min(1,.2+f.meter/100));gapMoveFx(pixF,f)}
 if(f.cm&&!f.hide){const q=pose(f),o=bk.get(glow,q.x,q.y-55,hex(f.col),1);o.width=190+Math.sin(frame*.09)*14;o.height=230;o.alpha=.22+f.meter/500}
-if(!f.pal){const q=pose(f);ewAura(pixB,pixF,f,q.x,q.y,f.aura>0?1:.15+f.meter/250)}
+if(f.ew){const q=pose(f);ewAura(pixB,pixF,f,q.x,q.y,f.aura>0?1:.15+f.meter/250)}
 const p=pose(f),k=f.face,col=hex(f.col),au=f.aura>0,n=f.m,d=n&&M[n],t=f.t,z=au?1.35:1;
 const G=(pl,X,Y,w,h,tint,a=1,add=1)=>{const o=pl.get(glow,X,Y,tint,add);o.width=w;o.height=h;o.alpha=a;return o};
 // Shadows contract and soften in flight, tracking the nearest platform below.
@@ -6856,7 +6988,7 @@ const G=(pl,X,Y,w,h,tint,a=1,add=1)=>{const o=pl.get(glow,X,Y,tint,add);o.width=
   const dist=floor-f.y;
   if(dist<310){const power=1-max(0,dist)/310;G(bk,f.x,floor+2,58+52*power,12+10*power,0,.12+.68*power,0)}
  }
-if(au){G(bk,f.x,f.y-90,340,340,col,.15);f.cm?madHatter(f,col):f.pal&&!f.gap&&drawBeast(f,i,k,col)}else f.had=0;
+if(au){G(bk,f.x,f.y-90,340,340,col,.15);f.cm?madHatter(f,col):f.v&&drawBeast(f,i,k,col)}else f.had=0;
 if(f.cm){B.q(1,f.x,f.y,80,22,0,frame%50/50,col,0,.3,.85);for(let j=0;j<4;j++){const a=frame*.07+j*TAU/4;needle(gfx,f.x+Math.cos(a)*46,f.y-55+Math.sin(a*2)*40,-1.57,12,3.5,col,.9)}}
 if(f.meter>=100)G(bk,f.x,f.y,110+frame%20*3,30,col,1);
 for(const g of f.ghosts){if(calm||f.m==='dash'&&g.a<.32)continue;const o=bk.get(f.paint?EWSkins.texture(EWVault.gear(i).skin,g.p.tex,f.pal):g.p.tex,g.p.x,g.p.y,col,1);o.anchor.set(.5,82/96);o.scale.set(2*g.p.k*Z,2*Z);o.alpha=g.a*.74}
@@ -6901,8 +7033,20 @@ vCross:[-6,-31,9,-28,10,-3,-10,-3,-3,0],vWide:[30,-40,-30,-40,5,-7,-7,-5,0,0],vP
 function emote(p,t){const f=emoF,col=hex(winner.col),cl=v=>max(0,min(1,v)),loop=max(0,t-110);
 const beat=(at,name,...a)=>{if(t==at)sfx(name,640,...a)};
 let A='vLow',n=0,y=610;f.clear();emoHat.visible=false;champ.alpha=1;
-if(p==4){vynWin(f,t,beat);return}
-if(p==0){// flip, slam down, crown drops
+if(p==4||p==10){vynWin(f,t,beat);return}
+if(p===6||p===8){
+ emoBig.visible=false;emoPaint(p,t,t-60,col);
+ const u=cl((t-10)/50),jump=Math.sin(u*Math.PI);
+ champ.texture=sprite(p,t<60?'run':p===6?'vFlex':'vSky',(t/4|0)%12);
+ champ.position.set(640-(1-u)**3*420,610-jump*92);champ.scale.set(5);
+ beat(60,'ult_impact',1);
+ for(let j=0;j<44;j++){
+  const a=j*TAU/44,r=100+(t*3+j*43)%340;
+  f.beginFill(j%2?col:0xffffff,.84*u).drawRect(640+r*Math.cos(a),435+r*Math.sin(a),9,9).endFill();
+ }
+ return
+}
+if(p==0||p==9){// flip, slam down, crown drops
  if(t>=18&&t<58){const u=(t-18)/40;A='spin';n=(u*32|0)%16;y-=Math.sin(u*Math.PI)*120}
  else if(t>=72){A=loop%150<75?'vSky':'vFlex'}
  beat(18,'jump',1.5);beat(58,'ult_impact',1,1.3);beat(110,'parry');
@@ -6930,7 +7074,7 @@ else if(p==1){// hat toss, spin, catch
 else{// rise into an eclipse, drop, arms folded
  if(t>=12&&t<100){A='vWide';y-=Math.sin(cl((t-12)/88)*Math.PI)*95+Math.sin(t*.12)*4}else if(t>=100)A='vCross';
  beat(12,'shadow_rise',1.4);beat(100,'colossus_slam',1.2)}
-const land=p==0?58:p==1?95:100,e=t-land;
+const land=p==0||p==9?58:p==1?95:100,e=t-land;
 // backdrop painted on a 160x90 grid, shown at 8x
 emoPaint(p,t,e,col);
 // giant summon looming behind
@@ -6946,7 +7090,7 @@ const open=cl((t-8)/35),shut=cl((t-75)/30),wide=open*(1-shut);
 // the tear he walks out of
 if(wide>0)for(let y=250;y<640;y+=8){const w=Math.sin((y-250)/390*Math.PI)*150*wide+h(y+(t/5|0))*24*wide;R(640-w-8,y,w*2+16,8,W);R(640-w,y,w*2,8,0x000000)}
 const out=cl((t-45)/30),pose=t>150&&(t-150)%180<80?'vPoint':'vCross';
-champ.texture=sprite(4,t<105?'vWide':pose,0);champ.position.set(640,610);champ.scale.set(5*(.2+.8*out),5);champ.alpha=out;
+champ.texture=sprite(winner.pal,t<105?'vWide':pose,0);champ.position.set(640,610);champ.scale.set(5*(.2+.8*out),5);champ.alpha=out;
 // fragments spiral inward, then hang around him as a halo
 for(let j=0;j<46;j++){const u=(t*.008+h(j))%1,a=h(j+3)*TAU+u*4,d=(1-u)*640;R(640+Math.cos(a)*d,450+Math.sin(a)*d*.55,8+u*8,16,j%3?0x000000:W,cl(t/20)*u)}
 if(t>105){const k=cl((t-105)/25);for(let j=0;j<14;j++){const a=j*TAU/14+t*.025;R(640+Math.cos(a)*190*k,420+Math.sin(a)*55*k-70,j%2?16:8,j%2?32:16,j%3?W:G,k)}
@@ -7090,7 +7234,7 @@ function soloStep(){
 const UP=[],pring=(g,x,y,r,c,a,s=10,rot=0,cut=0)=>{const n=Math.min(220,Math.ceil(TAU*r/s));for(let j=0;j<n;j++){if(cut&&j%cut>cut*.7)continue;const q=rot+j*TAU/n;dot(g,x+Math.cos(q)*r,y+Math.sin(q)*r,c,a,s)}},
  box=(g,x,y,w,h,a)=>{for(const[c,m]of[[0x05050c,8],[0xffffff,0],[0xb9b6d8,-1]])g.lineStyle(0).beginFill(c,a).drawRect(Math.round(x/5)*5-(m>0?m:0),Math.round(y/5)*5-(m>0?m:0),m<0?w*.3:w+m*2,h+(m>0?m*2:0)).endFill()},
  fill=(g,c,a)=>g.lineStyle(0).beginFill(c,a).drawRect(-400,-400,2100,1600).endFill(),
- ghost=(n,layer,A,fr,x,y,sx,sy,a,tint)=>{let s=UP[n];if(!s){s=UP[n]=new PIXI.Sprite();s.anchor.set(.5,82/96);layer.parent.addChildAt(s,layer.parent.getChildIndex(layer)+1)}s.texture=sprite(5,A,fr);s.position.set(x,y);s.scale.set(sx,sy);s.alpha=a;s.tint=tint;s.visible=true};
+ ghost=(n,layer,A,fr,x,y,sx,sy,a,tint)=>{let s=UP[n];if(!s){s=UP[n]=new PIXI.Sprite();s.anchor.set(.5,82/96);layer.parent.addChildAt(s,layer.parent.getChildIndex(layer)+1)}s.texture=sprite(TU.f.pal,A,fr);s.position.set(x,y);s.scale.set(sx,sy);s.alpha=a;s.tint=tint;s.visible=true};
 function ultDraw(g,f){const u=TU&&TU.f==f?TU:null;if(!u)return;const t=u.t,o=u.o,k=f.face,X=o.x,Y=o.y-45,zero=t>=262&&t<330,fade=t>390?(440-t)/50:1;
  fill(pixB,zero?0xffffff:0x020207,(zero?1:.93)*fade);
  if(t<330){
@@ -7123,7 +7267,7 @@ const px5=v=>Math.round(v/5)*5;
 const _u6=texUnder;texUnder=(g,f)=>{_u6(g,f);ultDraw(g,f)};
 const _drawF6=drawF;drawF=function(f,i){if(!TU||!F.includes(TU.f)||TU.f==f)for(const s of UP)if(s)s.visible=false;_drawF6(f,i)};
 // ---- TEXOS: victory ----
-let WG;const _emote=emote;emote=function(p,t){if(WG)WG.clear();if(p!=5)return _emote(p,t);
+let WG;const _emote=emote;emote=function(p,t){if(WG)WG.clear();if(p!=5&&p!=7)return _emote(p,t);
  if(!WG){WG=new PIXI.Graphics();champ.parent.addChildAt(WG,champ.parent.getChildIndex(gtext))}
  const g=WG,q=Math.min(1,t/90),cx=640,cy=330;emoF.clear();emoHat.visible=false;emoBig.visible=false;
  if(t==8)sfx('ult_activate',640,1,.55);if(t==70)sfx('ult_impact',640,1,.6);
@@ -7134,7 +7278,7 @@ let WG;const _emote=emote;emote=function(p,t){if(WG)WG.clear();if(p!=5)return _e
  for(let j=0;j<70;j++){const h=(j*137)%1280,Y=720-((t*(1+j%4)+j*53)%760),s=5+j%3*5;g.beginFill(j%5?0xffffff:0x8f95ff,.8*q).drawRect(px5(h),px5(Y),s,s*(1+j%2)).endFill()}
  for(let j=0;j<40;j++){const a=j*TAU/40-t*.02;dot(g,cx+Math.cos(a)*190*q,615+Math.sin(a)*26*q,0xffffff,1,10)}
  const rise=Math.min(1,Math.max(0,(t-25)/70))*70,turned=t>130;
- champ.texture=sprite(5,t<60?'guard':turned?'idle':'vWide',turned?(t/7|0)%12:0);champ.alpha=1;champ.position.set(640,px5(610-rise+Math.sin(t*.05)*7));champ.scale.set(turned?-6:6,6);
+ champ.texture=sprite(p,t<60?'guard':turned?'idle':'vWide',turned?(t/7|0)%12:0);champ.alpha=1;champ.position.set(640,px5(610-rise+Math.sin(t*.05)*7));champ.scale.set(turned?-6:6,6);
  if(t<16)fill(emoF,0xffffff,1-t/16)};
 // speech bubbles and anger marks
 const talkL=ui.addChild(new PIXI.Container()),talkG=talkL.addChild(new PIXI.Graphics()),talkT=[0,1].map(()=>{const t=talkL.addChild(new PIXI.Text('',{fontFamily:'Pix, monospace',fontSize:24,fill:0x0a0614,letterSpacing:1}));t.anchor.set(.5);return t});
@@ -7189,7 +7333,7 @@ if(down){const{o,t,face}=down,S=2*(o.cm||o.gap?1:HUMAN_SCALE),src=sprite(o.pal,'
  if(e<1){const tex=down.tex||(down.tex=new PIXI.Texture(src.baseTexture));tex.frame=new PIXI.Rectangle(r.x,r.y+top,r.width,82-top);
   const m=ch.get(tex,o.x+face*32*S*u,o.y-11*S*u,e&&t%6<3?0x56e600:0xffffff);m.anchor.set(.5,1);m.scale.set(S*face,S);m.rotation=-face*Math.PI/2*u*u}}
 for(const q of sold){const A=q.a?'jab':q.t<30?'guard':'run',j=A=='guard'?0:A=='run'?(q.t/3|0)%12:q.a>12?(36-q.a)/6|0:min(11,4+(12-q.a)*.6|0),m=ch.get(sprite(2,A,j),q.x,q.y,fxShade(q.o,3,0x8a50d0));m.anchor.set(.5,82/96);m.scale.set(2*q.k,2*max(.05,min(1,q.t/30)));m.alpha=.92}}
-if(!title)for(const q of F)q.pal==0&&down?.o!==q&&ewDraw(pixF,q);
+if(!title)for(const q of F)q.ew&&down?.o!==q&&ewDraw(pixF,q);
 for(const o of orbs)o.hat?hatDraw(o):shot(o);
 if(star&&!title){const g=fg.get(glow,star.x,star.y,0xffd84a,1);g.width=g.height=170+Math.sin(frame*.2)*30;for(const m of[1,-1]){const q=fg.get(orb,star.x,star.y,m>0?0xffd84a:0xffffff,1);q.scale.set(m>0?2:1.2);q.rotation=frame*.15*m}}
 let ns=0;smash.forEach(s=>s.visible=false);
@@ -9178,7 +9322,7 @@ window.EWFx={trails,auras,kos,trail,aura};
 // Cosmetic layers live in world coordinates and never touch simulation state.
 window.EWBattle=(()=>{
  'use strict';
- const pool=new Map(),history=new WeakMap(),heights=[158,146,158,158,125,150];
+ const pool=new Map(),history=new WeakMap(),heights=ROSTER.reduce((h,r)=>(h[r.pal]=r.height,h),{3:158});
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  function beforeFrame(){
   for(const layer of pool.values())layer.used=false;
@@ -9283,7 +9427,7 @@ const cats={
  emote:['Emotes',EWGear.emotes,'M3 1h10v2h2v10h-2v2H3v-2H1V3h2zM4 4v3h2V4zm6 0v3h2V4zM4 9v2h2v2h4v-2h2V9h-2v2H6V9z'],
  relic:['Relics',EWGear.relics,'M4 1h8l4 5-8 10L0 6zM8 2L5 6l3 7 3-7z']
 };
-const categories=Object.keys(cats),all=[],catalog=new Map(),tiers=['','#97aace','#5bcaff','#c08bff','#ffc454'],ranks=['','Common','Rare','Epic','Legendary'],names=ROSTER.map(r=>r.name),pals=PALETTES,heights=[158,146,158,158,125,150];
+const categories=Object.keys(cats),all=[],catalog=new Map(),tiers=['','#97aace','#5bcaff','#c08bff','#ffc454'],ranks=['','Common','Rare','Epic','Legendary'],names=ROSTER.map(r=>r.name),pals=PALETTES,heights=ROSTER.reduce((h,r)=>(h[r.pal]=r.height,h),{3:158});
 for(let i=0;i<Math.max(...categories.map(k=>cats[k][1].length));i++)for(const k of categories){const obj=cats[k][1][i];if(obj){obj.type=k;all.push(obj);catalog.set(obj.id,obj)}}
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="'+(k?cats[k][2]:'M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z')+'"/></svg>';
 const get=(k,id)=>catalog.get(id)?.type===k?catalog.get(id):null;
