@@ -5880,7 +5880,7 @@ const world=layer(),bgL=layer(world),stL=layer(world);
   function drawImpact(){const age=imp?frame-imp.t:99;impL.visible=age<(imp?.big?30:18)&&mode!='title';if(!impL.visible)return;
    impT.clear();impS.forEach(o=>o.rotation=0);
       impL.pivot.copyFrom(world.pivot);impL.position.copyFrom(world.position);impL.scale.copyFrom(world.scale);
-   const T=imp.big?age>>1:age,n3=min(2,T/6|0),t=T%6,bg=[0x05030c,0xffffff,imp.col][n3],ink=[0xffffff,0x05030c,0x05030c][n3],hot=[imp.col,imp.col,0xffffff][n3],{x,y,a}=imp,C=Math.cos(a),S=Math.sin(a),g=impG;
+   const T=imp.big?age>>1:age,n3=min(2,T/6|0),t=T%6,impactColor=Number.isFinite(imp.col)?imp.col:0xdfe6f0,bg=[0x05030c,0xffffff,impactColor][n3],ink=[0xffffff,0x05030c,0x05030c][n3],hot=[impactColor,impactColor,0xffffff][n3],{x,y,a}=imp,C=Math.cos(a),S=Math.sin(a),g=impG;
    const poly=(c,p,al=1)=>g.beginFill(c,al).drawPolygon(p).endFill();
    const ray=(q,r0,r1,w,c)=>poly(c,[x+Math.cos(q)*r0,y+Math.sin(q)*r0,x+Math.cos(q-w)*r1,y+Math.sin(q-w)*r1,x+Math.cos(q+w)*r1,y+Math.sin(q+w)*r1]);
    const star=(n,ro,ri,c,rot)=>{const p=[];for(let j=0;j<n*2;j++){const q=j*Math.PI/n+rot,r=j%2?ri:ro*(.55+hash(j,n)*.7);p.push(x+Math.cos(q)*r,y+Math.sin(q)*r)}poly(c,p)};
@@ -5902,7 +5902,7 @@ const world=layer(),bgL=layer(world),stL=layer(world);
     for(let j=0;j<4;j++){const d=((age*22+j*130)%520)+30;g.lineStyle(14-j*2,j%2?hot:ink).drawPolygon([x,y-d,x+d,y,x,y+d,x-d,y]).lineStyle(0)}
     for(let j=0;j<36;j++){const q=j*2.39996,d=60+age*(14+hash(j,2)*26),z=10+hash(j,5)*34,X=x+Math.cos(q)*d,Y=y+Math.sin(q)*d;poly(j%3?ink:hot,[X,Y-z,X+z*.4,Y,X,Y+z*.5,X-z*.4,Y])}}
    // silhouettes with a coloured rim; the victim smears back along the hit
-   let n=0;const put=(f,dx,dy,al,st,c)=>{const p=pose(f),o=impS[n++];o.visible=true;o.texture=sil(p.tex);o.position.set(p.x+dx,p.y+dy);o.scale.set(2*p.k*st,2/st);o.tint=c;o.alpha=al};
+   let n=0;const put=(f,dx,dy,al,st,c)=>{const p=pose(f),o=impS[n++];o.visible=true;o.texture=sil(p.tex);o.position.set(p.x+dx,p.y+dy);o.scale.set(2*p.k*st,2/st);o.tint=Number.isFinite(c)?c:0xffffff;o.alpha=al};
    for(let j=3;j>0;j--)put(imp.o,-C*j*38,-S*j*38,.55-j*.13,1,ink);
    for(const f of[imp.o,imp.f]){put(f,-6,0,1,1.06,hot);put(f,6,-4,1,1.06,hot);put(f,0,0,1,1,ink)}
    impS.forEach((o,j)=>o.visible=j<n)}
