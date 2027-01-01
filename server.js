@@ -234,7 +234,8 @@ function createGame({
     }
     if (t === 'go' && i === 0) {
       const ok = ch.finished ? ch.rm.size === 2 : ch.ready || (ch.queued && now() - ch.lobby >= 19500);
-      if (!ok || !check(d.d, 12, 2)) return;
+      if (!ok || !check(d.d, 12, 2))
+        return relay(ch, 1, { t: 'goDenied', reason: ok ? 'delay' : 'not_ready' });
       const cfg = {
         t,
         id: randomUUID(),

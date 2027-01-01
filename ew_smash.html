@@ -7424,7 +7424,7 @@ function netStep(){const n=net,me=n.me;
  for(const o of[...F,...orbs])for(const k of['x','y','vx','vy'])if(o[k])o[k]=Math.round(o[k]*1000)/1000;
  if(++n.f%120==0){const h=F.map(f=>[f.x|0,f.y|0,f.dmg|0,f.stock]).join();n.sum[n.f]=h;send({t:'c',ep:n.ep,f:n.f,h})}
  return true}
-function hostGo(){if(!net?.conn.open||net.startRequested)return;net.startRequested=true;send({t:'go',d:net.lag||4})}
+function hostGo(){const n=net;if(!n?.conn.open||n.startRequested)return;n.startRequested=true;status('');if(n.startTimer)clearTimeout(n.startTimer);n.startTimer=setTimeout(()=>{if(net===n&&n.startRequested&&!n.pendingStart){n.startRequested=false;n.startTimer=null;status('Start request timed out. Try again.');netUI()}},8000);send({t:'go',d:n.lag||4})}
 // ---------- messages between two players in a party ----------
 const okPick=p=>playable.includes(p);
 function ping(){send({t:'ping',s:performance.now()})}
@@ -7439,6 +7439,7 @@ function onData(m){if(!net)return;net.heard=Date.now();
  else if(m.t=='bye')leave(net.theirName+' left');
  else if(m.t=='away')net.away=!!m.v;
  else if(m.t=='say'){if(SAY.includes(m.s))bubble(net.theirName+': '+m.s)}
+ else if(m.t=='goDenied'&&net.me===0){if(net.startTimer)clearTimeout(net.startTimer);net.startTimer=null;net.startRequested=false;net.pendingStart=null;status(m.reason==='not_ready'?'Your opponent needs to ready up before starting.':'Could not start. Try again.');netUI()}
  else if(m.t=='go'){
   if(net.me===0){net.pendingStart=m;net.startRequested=true;if(net.startTimer)clearTimeout(net.startTimer);net.startTimer=setTimeout(()=>{if(net?.pendingStart?.ep===m.ep)send({t:'cancelGo',ep:m.ep})},8000)}
   else if(begin(m))send({t:'started',ep:m.ep});
@@ -7595,7 +7596,7 @@ function netUI(){modeUI();const on=!!(net&&(net.party||net.live)),home=mode=='ti
  const [me,them]=net.score,who=net.theirName.replace(/\*/g,''),score=me+them?'You *'+me+'* - *'+them+'* '+who:'';
  if(home){const host=net.me==0;
   html('ps',(score?score+' · ':'Party with *'+who+'* · ')+(net.away?'(tabbed out)':host?net.theirReady?'*READY!*':'Picking…':net.ready?'Waiting for host…':'Pick, then ready up')+(net.queue?' · starts in *'+max(0,Math.ceil((net.auto-Date.now())/1000))+'*':''));
-  $('go').textContent=host?(net.pendingStart?'Starting…':net.theirReady?'Start!':'Waiting'):net.ready?'Not ready':'Ready!';$('go').disabled=host&&(!net.theirReady||!!net.pendingStart);$('mp').hidden=!host}
+  $('go').textContent=host?(net.pendingStart||net.startRequested?'Starting…':net.theirReady?'Start!':'Waiting'):net.ready?'Not ready':'Ready!';$('go').disabled=host&&(!net.theirReady||!!net.pendingStart||!!net.startRequested);$('mp').hidden=!host}
  if(ov){if(!net.counted&&winner){net.counted=true;net.score[winner===F[net.me]?0:1]++}
   html('as',(score||'You *'+net.score[0]+'* - *'+net.score[1]+'* '+who)+(net.theirRm&&!net.rm?'   *'+who+' wants a rematch!*':''));
   $('rm').textContent=net.rm?'Waiting…':'Rematch (R)';$('rm').disabled=net.rm}
