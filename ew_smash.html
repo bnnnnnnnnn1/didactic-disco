@@ -4909,11 +4909,25 @@ const _follow=follow;follow=f=>{_follow(f);if(stop)return;
  f.idleT=calmIdle(f)&&!intro?(f.idleT||0)+1:intro?40:0;
  if(f.talkT>0)f.talkT--;
  if(f.madT>0){f.madT--;if(f.madT==84&&f.stun<=0)speak(f,GRUMBLE[whoIs(f)],70),sfx(WHO[whoIs(f)]+'_annoyed',f.x)}};
+function faceOff(f,o){
+ const line=[
+  ['Six legs. No brakes.','Race you to the edge.','Keep up, slowpoke!'],
+  ['Your light belongs to me.','Watch the stars go out.','Gravity takes my side.'],
+  ['Last goal wins, eh?','Gloves off. Hood up.','Meet me at centre ice.'],
+  ['I rewrote the rules.','Root access granted.','You missed the patch.'],
+  ['I saw this ending.','Time froze. I kept moving.','The rift remembers.']
+ ][f.id-5];
+ if(f.id===6&&o.id===4)return 'I am your eclipse.';
+ if(f.id===4&&o.id===6)return 'My shadow learned to talk.';
+ if(f.id===5&&o.id===7)return 'Ice? Perfect for drifting.';
+ if(f.id===7&&o.id===5)return 'Two claws. Still no stick.';
+ return line?line[o.id%line.length]:LINES[f.id][whoIs(o)]
+}
 function introTick(){const t=++intro.t;
  if(train){intro=null;return fightCall()}
- if(t==6)speak(F[0],LINES[whoIs(F[0])][whoIs(F[1])],74);
+ if(t==6)speak(F[0],faceOff(F[0],F[1]),74);
  if(t==80){F[0].talkT=0;sfx('menu_select',F[1].x,.6,1.2)}
- if(t==86)speak(F[1],LINES[whoIs(F[1])][whoIs(F[0])],76);
+ if(t==86)speak(F[1],faceOff(F[1],F[0]),76);
  const skip=t>15&&(net||proof?(NP[0]|NP[1])&~31:Object.keys(P).some(k=>!/^(KeyM|Minus|Equal|Escape|KeyP)$/.test(k)));
  if(t>=166||skip){intro=null;for(const f of F)f.talkT=0;fightCall()}}
 function fightCall(){say(640,300,'#fff','FIGHT!',60);sfx('say_fight');sfx('countdown_beep',640,.5,1.5);sfx('fight_start')}
@@ -7862,6 +7876,9 @@ window.EWSkins = (() => {
       fill([0xf4fff6,0x2bff66,0x13a84a,0xbfffd2],[W,lit,hi,ice]);
       fill([0x0c100f,0x070908,0x55605b,0x22292a],[mix(lo,body,.22),deep,mix(hi,trim,.23),body]);
       fill([0x3a4440,0x191f1d,0x0a0d0c,0x9aa8a2,0x23b52e,0x13a84a],[mix(body,hi,.38),mix(lo,body,.40),lo,mix(trim,hi,.55),hi,hi]);
+    } else if (pal===6 || pal===8) {
+      fill(pal===6?[0xffab41,0xff5026,0xbc2530,0x600f2e]:[0xff5460,0xe51b37,0x9d122e,0x600f2e],coat);
+      fill([0x91fdff,0xfff9e6],[lit,ice]);
     } else if (pal===1) {
       fill([0x8cf56a,0x4cd130,0x2f9e1f,0x1c6614],coat);
       fill([0x8fdc55,0x4fae28,0x3b8a1e,0x265c12],[ice,lit,hi,shade]);
@@ -8194,12 +8211,12 @@ window.EWSkins = (() => {
     spec.ramps ||= [];
     const palette=spec.ramps[pal] ||= ramp(spec.palette,pal);
     const hat=spec.hat ||= headgear(spec);
-    const [hx,hy,theta]=base.skinHead || [50,82-[52,47,51,52,51,51][pal],0];
+    const [hx,hy,theta]=base.skinHead || [50,82-[52,47,51,52,51,51,39,51,51,52,51][pal],0];
     const ca=cos(theta), sa=sin(theta);
     // Sit headwear above each character's eye line, even on a moving cowl.
     const crown=/^(shogun|glacier|briar|inferno|rose|midas|storm|seraph|moon)$/.test(spec.code);
     const fitX=pal===4?2:pal===2?1:0;
-    const fitY=crown?[0,-2.3,-1.7,0,-2.1,-1.8][pal]:0;
+    const fitY=crown?[0,-2.3,-1.7,0,-2.1,-1.8,0,-1.8,0,0,-2.1][pal]:0;
     // TEXOS's procedurally deformed hit frames have no fixed rigid anchor.
     const hasHead=!!base.skinHead||pal!==5;
     for(let i=0;i<size*size;i++){
