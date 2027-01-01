@@ -4,7 +4,7 @@
 
 ### Gretz · Overtime
 
-- Gretz gets a voiced close-up, a midnight rink, six hits on the beat and a shattering slapshot. Damage and launch strength stay the same.
+- Gretz gets a voiced close-up, a shoulder check, a ricochet combo and a slapshot that sends his opponent into orbit. Damage and launch strength stay the same.
 
 ### Fighter upgrades
 
