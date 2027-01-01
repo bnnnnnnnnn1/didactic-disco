@@ -2,6 +2,12 @@
 
 ## Latest updates
 
+### New fighters
+
+- Rave can reel opponents in with Pincer and reverse his Turbo dash. Gretz has a smaller sprite, a hockey stick and a bouncing bank shot.
+- Nova launches opponents with gravity wells. Awakened Eww builds walls and cages. Awakened Vyndigo freezes opponents and shatters ice.
+- Each of the five new fighters has a distinct ultimate and can be selected in local and online matches.
+
 ### Gameplay
 
 - Ultimate startup can’t be interrupted, and the target is pulled into range for the hit.

@@ -131,7 +131,7 @@ function skinFX(f){return f.paint?.[3]??hex(f.col)}
 function fxShade(f,n,fallback){return f?.paint?.[n]??fallback}
 const fighters=()=>[0,1].map(i=>{
  const id=pick[i],{base,color,pal}=ROSTER[id],f=make(i?860:420,color,'#112',i?-1:1);
- return Object.assign(f,{id,pal,nativeCol:color,v:base===1,cm:base===2,gap:base===3,tx:base===4,ew:id===0||id===8})
+ return Object.assign(f,{id,pal,nativeCol:color,v:base===1,cm:base===2,gap:id===3,tx:id===4,ew:id===0})
 });
 function hatAdd(f,q){orbs.push({o:f,age:0,cool:0,vx:0,vy:0,g:0,...q})}
 function drop(f,x,sz){ring(x,515,f.col,sz,26);hatAdd(f,{hat:2,x,y:-150-sz,vy:5,g:1.3,s:sz})}
@@ -266,7 +266,7 @@ f.recast=null;f.recastDone=false;f.m=n;f.t=0;f.hit=0;f.blk=0;sfx(n=='beam'?'beam
 
 // One optional Attack input changes the current special. Timing uses simulation ticks.
 const recastMoves=[['dash',23,'UPLINK'],['dash',19,'RETURN'],['orb',27,'RECALL'],['orb',21,'RIFT'],['orb',27,'SPLIT'],
- ['dash',18,'HAIRPIN'],['orb',27,'SPLIT'],['orb',11,'BANK'],['dash',23,'UPLINK'],['orb',21,'RIFT']];
+ ['dash',18,'HAIRPIN'],['orb',12,'BURST'],['orb',11,'BANK'],['dash',12,'UPPERCUT'],['orb',19,'SKATE']];
 function recastAvailable(f){
  const [move,end,name]=recastMoves[f.id];
  if(f.m!=move||f.t>end||f.recast||f.stun>0||f.wind>0||f.frozen>0)return '';
@@ -309,18 +309,10 @@ if(f.grasp>0){for(const q in i)if(q!='pure')i[q]=0;f.vx*=.7;
    f.spent=1;f.lock=20;say(f.x,f.y-150,'#aaaaaa','MISSED!',60)}}}
 else if(f.v&&au&&i.i&&!f.spent&&f.aura<340&&f.stun<=0&&!(f.lock>0)&&o.stock>0){f.spent=1;f.grasp=16;f.inv=min(f.inv,5);sfx('beam_charge',f.x)}
 if((f==F[0]||two)&&i.i&&f.meter>=100&&(f.stun>0||f.lock>0))say(f.x,f.y-130,'#aaaaaa','ULT BLOCKED!',30);
+if(fire&&f.id>=5){startSignature(f,o);return}
 if(fire&&f.gap&&f.stun<=0&&!(f.lock>0)&&o.stock>0){zStart(f,o);return}
 if(fire&&f.ew&&!au&&f.stun<=0&&!(f.lock>0)&&o.stock>0){finStart(f,o);return}
-if(fire&&!au&&f.stun<=0&&!(f.lock>0)){later.push([2,()=>{f.face=o.x<f.x?-1:1;o.x=max(STAGE_L+24,min(STAGE_R-24,f.x+f.face*120));o.y=f.y;o.vx=o.vy=0;o.inv=0;o.guarding=false;o.guard=0;o.m=null;boom(f.x,f.y-40,f.col);for(let j=1;j<7;j++)ring(f.x,f.y-40,j%2?f.col:'#fff',j*45,32);flash=10;ultHit=1;hit(f,o,f.cm?37:22,15,.06,55,f.face);ultHit=0}]);if(f.v){later.push([5,()=>{o.frozen=22;say(o.x,o.y-150,f.col,'MIRROR NIGHT',90)}]);raise(f,f.x-90);raise(f,f.x+90);say(640,250,f.col,'ECLIPSE SOVEREIGN',70)}else if(f.cm){for(let j=0;j<6;j++)later.push([14+j*8,()=>drop(f,o.x+R(-150,150),52)]);say(640,250,f.col,'MAD HATTER!',90)}else if(f.id===5){
- say(640,250,f.col,'FINAL LAP!',88);f.cd.dash=0;
- for(let j=0;j<3;j++)later.push([12+j*12,()=>{const x=o.x;ring(x,520,f.col,55,24);meteor(f,x)}])
-}else if(f.id===7){
- say(640,250,f.col,'OVERTIME!',88);f.cd.orb=0;
- for(let j=0;j<4;j++)later.push([10+j*10,()=>{
-  const k=j%2?1:-1;
-  orbs.push({puck:true,o:f,x:o.x-k*350,y:o.y-40,vx:k*23,vy:0,s:19,age:0,life:32})
- }])
-}f.aura=AURA_T;f.meter=0;f.fresh=1;f.buf={};f.inv=80;f.stun=0;f.jumps=3;cine=70;f.m=null;if(f.ew)sfx('ew_ult_charge',f.x,.72,.94);sfx('ult_activate',f.x);return}
+if(fire&&!au&&f.stun<=0&&!(f.lock>0)){later.push([2,()=>{f.face=o.x<f.x?-1:1;o.x=max(STAGE_L+24,min(STAGE_R-24,f.x+f.face*120));o.y=f.y;o.vx=o.vy=0;o.inv=0;o.guarding=false;o.guard=0;o.m=null;boom(f.x,f.y-40,f.col);for(let j=1;j<7;j++)ring(f.x,f.y-40,j%2?f.col:'#fff',j*45,32);flash=10;ultHit=1;hit(f,o,f.cm?37:22,15,.06,55,f.face);ultHit=0}]);if(f.v){later.push([5,()=>{o.frozen=22;say(o.x,o.y-150,f.col,'MIRROR NIGHT',90)}]);raise(f,f.x-90);raise(f,f.x+90);say(640,250,f.col,'ECLIPSE SOVEREIGN',70)}else if(f.cm){for(let j=0;j<6;j++)later.push([14+j*8,()=>drop(f,o.x+R(-150,150),52)]);say(640,250,f.col,'MAD HATTER!',90)}f.aura=AURA_T;f.meter=0;f.fresh=1;f.buf={};f.inv=80;f.stun=0;f.jumps=3;cine=70;f.m=null;if(f.ew)sfx('ew_ult_charge',f.x,.72,.94);sfx('ult_activate',f.x);return}
 f.guarding=i.g&&f.ground&&!f.m&&f.stun<=0&&f.sh>5;f.gt=f.guarding?(f.gt||0)+1:0;if(f.gt==1)f.pg=frame-(f.lastG??-99)>30;if(f.guarding)f.lastG=frame;
 if(f.guarding){f.sh-=.6;f.vx*=.7;if(f.sh<=5.6&&!f.shBroken){f.shBroken=1;f.stun=f.lock=80;f.guarding=false;say(f.x,f.y-135,'#ff8a9a','GUARD BROKEN!',60);sfx('shield_break',f.x,.72,.92)}}else{f.sh=min(100,f.sh+(f.relic==='shell'?.75:.25));if(f.sh>35)f.shBroken=0}
 if(f.stun>0){f.stun--;f.vx*=.975;f.vx+=dir*.3;if(frame%3==0&&Math.hypot(f.vx,f.vy)>14)ring(f.x,f.y-40,'#fff',4,10);add({x:f.x,y:f.y-40,col:o.col,s:9,life:18})}
@@ -442,10 +434,144 @@ function puckStep(b,o){
  }
  return --b.life>0&&b.y<900
 }
+// Newcomers use the regular attack controls, with separate special and launch rules.
+function signature(f,o,n,t){
+ const id=f.id,k=f.face,x=f.x,y=f.y,c=f.col,dx=o.x-x,dy=o.y-y;
+ function strike(d,b,a,dir=k){
+  if(f.hit||o.inv>0)return false;
+  f.hit=1;f.blk=!!o.guarding;hit(f,o,d,b,.095,a,dir);
+  return !f.blk
+ }
+ if(t===0)return;
+ if(n==='rise'){
+  const [speed,lift,angle]=[[11,17,52],[0,21,90],[7,19,65],[3,18,82],[-5,20,108]][id-5];
+  if(t===3){f.vy=-lift;f.vx=k*speed;ring(x,y,c,48,19)}
+  if(t>=3&&t<=19){
+   if(t%3===0)burst(x,y,c,5,6);
+   if(Math.abs(dx)<86&&dy<50&&dy>-135)strike(10,11,angle)
+  }
+ }else if(id===6){
+  // Nova suspends a gravity well, slingshots past it or calls a falling star.
+  if(n==='orb'){
+   if(t===1)f.well=[x+k*min(340,max(85,k*dx)),y+min(80,max(-150,dy))];
+   const [X,Y]=f.well;
+   if(t<24){
+    ring(X,Y-44,c,156-t*6,8);
+    if(o.inv<=0&&!o.guarding&&Math.hypot(X-o.x,Y-o.y)<185){
+     o.vx=(X-o.x)*.18;o.vy=(Y-o.y)*.18-1
+    }
+   }
+   if(t===(f.recast?13:24)){boom(X,Y-44,c);if(Math.hypot(X-o.x,Y-o.y)<116)strike(f.recast?10:17,12,84);f.m=null}
+  }else if(n==='dash'){
+   if(t>=5&&t<=21){f.vx=k*18;f.vy=(t-13)*2;ring(x,y-45,c,25,10);
+    if(Math.hypot(dx,dy)<105)strike(14,12,62)}
+  }else{
+   if(t===1)f.starX=o.x;
+   const X=f.starX;
+   if(t<26)ring(X,514,c,100-t*3,9);
+   if(t===26){bolt(X,-100,X,520,c);boom(X,510,c);
+    if(Math.abs(o.x-X)<94&&o.y<570)strike(19,14,90)}
+  }
+ }else if(id===8){
+  // Awakened Eww builds hard-light walls, charges a fist and traps with a cage.
+  if(n==='orb'){
+   if(t>=8&&t<=26){
+    const X=x+k*(36+(t-8)*18);
+    for(let j=0;j<4;j++)add({x:X,y:y-20-j*28,col:c,k:'chunk',s:19,life:6});
+    if(Math.abs(o.x-X)<52&&dy>-126&&dy<42)strike(14,14,28)
+   }
+  }else if(n==='dash'){
+   if(t<=12){f.vx=0;ring(x+35*k,y-50,c,88-6*t,6)}
+   if(t>=13&&t<=19){f.vx=k*(f.recast?12:29);f.vy=f.recast?-11:0;
+    bolt(x,y-46,x+k*94,y-46,c);
+    if(dx*k>=-24&&dx*k<125&&Math.abs(dy)<98)strike(18,15,f.recast?80:32)}
+  }else{
+   if(t>=9&&t<=25){const r=290-(t-9)*16;
+    for(const side of [-1,1])bolt(x+side*r,y,x+side*r,y-150,c);
+    if(Math.abs(Math.abs(dx)-r)<42&&dy>-145&&dy<36&&strike(15,10,85)){
+     o.vx=-dx*.09;o.vy=-12
+    }}
+  }
+ }else{
+  // Awakened Vyndigo plants a frost seal, skates through enemies and shatters ice.
+  if(n==='orb'){
+   if(t===1)f.seal=x+k*min(350,max(80,k*dx));
+   const X=f.seal;
+   if(t<20)ring(X,y-40,c,t*4,12);
+   if(t===20){
+    if(f.recast)recastTravel(f,X-k*48,y);
+    spikes(X,y,c,7,18,f);
+    if(Math.abs(o.x-X)<90&&Math.abs(dy)<115&&strike(10,5,78))o.frozen=38
+   }
+  }else if(n==='dash'){
+   if(t>=5&&t<=19){f.vx=k*23;f.vy=0;if(t%2)spikes(x,y,c,2,12,f);
+    if(Math.abs(dx)<85&&Math.abs(dy)<84&&strike(12,9,38))o.frozen=14}
+  }else if(t>=14&&t<=30&&t%2===0){
+   const r=(t-14)*24;
+   for(const side of [-1,1])spikes(x+side*r,y,c,3,20,f);
+   if(Math.abs(Math.abs(dx)-r)<68&&dy>-125&&dy<48)strike(o.frozen>0?23:16,14,63,Math.sign(dx)||k)
+  }
+ }
+ if(t>=M[n][0])f.m=null
+}
+const finishNames=['FINAL LAP','EVENT HORIZON','OVERTIME','SYSTEM CRUSH','POLAR RIFT'];
+function startSignature(f,o){
+ const k=f.face;
+ f.specialEnd={t:0,k,x:max(390,min(890,o.x))};
+ for(const q of [f,o])Object.assign(q,{m:null,buf:{},vx:0,vy:0,guarding:false,frozen:0});
+ f.inv=45;f.meter=0;orbs=[];later=[];sold=[];
+ say(640,195,f.col,finishNames[f.id-5],78);sfx('ult_activate',f.x)
+}
+function finishSignature(f,o){
+ const u=f.specialEnd,t=++u.t,{x,k}=u,c=f.col,a=t*Math.PI/16;
+ o.x=x;o.y=480;f.x=x-160*k;f.y=480;f.face=k;
+ switch(f.id){
+  case 5:{
+   const side=t%32<16?k:-k;
+   f.face=side;f.x=x+side*((t%16)-8)*42;
+   for(let j=0;j<3;j++)add({x:f.x,y:415+j*18,vx:-side*28,col:j===1?'#fff':c,s:11,life:12});
+   break}
+  case 6:
+   o.x=x+Math.cos(a)*(96-t);o.y=360+Math.sin(a)*(96-t);
+   ring(x,315,c,300-3*t,12);f.y=460-95*Math.sin(t*Math.PI/96);break;
+  case 7:{
+   const X=x+Math.cos(a)*306;
+   add({x:X,y:437,col:'#9eefff',s:23,k:'chunk',life:5});
+   if(t%16===0)burst(X,437,'#9eefff',16,11);
+   f.x=x-k*(210+90*Math.cos(a));break}
+  case 8:{
+   const r=260-2.4*t;
+   for(const d of [-1,1]){
+    bolt(x+d*r,220,x+d*r,520,c);
+    for(let j=0;j<6;j++)add({x:x+d*r,y:250+j*48,col:c,k:'chunk',s:24,life:4})
+   }
+   f.y=420-t*2;break}
+  case 9:
+   for(let j=0;j<6;j++){
+    const q=a+j*TAU/6,r=260-t*2.6;
+    add({x:x+Math.cos(q)*r,y:382+Math.sin(q)*r,col:j%2?c:'#fff',s:18,k:'chunk',life:9})
+   }
+   o.y=427;f.x=x+Math.cos(a)*200;f.face=f.x>x?-1:1;
+ }
+ if(t%16===8){chip(o,4);burst(o.x,o.y-45,c,16,12);shake=11;sfx('hit_medium',o.x)}
+ if(t===96){
+  f.specialEnd=null;f.x=x-k*108;f.y=480;f.face=k;o.inv=o.taken=0;
+  boom(o.x,o.y-45,c);ultHit=1;hit(f,o,36,16,.1,[32,90,22,68,50][f.id-5],k);ultHit=0
+ }
+}
+// Keep the common animation windows, vary reach, damage and launch direction.
+const signatureNormals=[
+ {jab:[16,4,8,63,-45,36,5,4,.025,20],side:[30,10,17,85,-35,44,13,10,.14,24]},
+ {jab:[16,4,8,76,-50,39,4,4,.02,78],side:[30,10,17,112,-55,49,12,9,.13,73]},
+ {jab:[16,4,8,72,-29,36,5,5,.035,25],side:[30,10,17,93,-23,48,15,10,.13,18]},
+ {jab:[16,4,8,44,-44,46,6,6,.03,38],side:[30,10,17,62,-42,58,16,12,.14,43]},
+ {jab:[16,4,8,68,-53,35,5,4,.03,58],side:[30,10,17,98,-50,45,14,9,.14,48]}
+];
 function act(f,o,i){
-const n=f.m,spam=f.ew&&n=='jab',d=spam?STR[f.str-1]:M[n],t=f.t,k=f.face,col=f.col,au=f.aura>0;
+const n=f.m,spam=f.ew&&n=='jab',d=spam?STR[f.str-1]:signatureNormals[f.id-5]?.[n]||M[n],t=f.t,k=f.face,col=f.col,au=f.aura>0;
 if(spam&&t==d[1])f.ghosts.push({p:pose(f),a:.5});
 if((f.id===5||f.id===7)&&/^(orb|dash|quake)$/.test(n))return sportAct(f,o,n,t);
+if(f.id>=5&&/^(orb|dash|quake|rise)$/.test(n))return signature(f,o,n,t);
 if(mine(f))return ewAct(f,o,n,t);
 if(f.gap&&/^(orb|dash|quake)$/.test(n))return vAct(f,o,n,t,i);
 if(n=='orb'&&t==12&&f.v){for(let j=-1;j<2;j++)orbs.push({x:f.x+k*45,y:f.y-45,vx:k*(10-Math.abs(j)*2),vy:j*3,o:f,life:110,s:au?26:19,age:0,pyre:1});shake=10;sfx('pyre_fire',f.x)}
@@ -495,19 +621,19 @@ const TAKEN_CAP=40,STUN_FLOOR=22,AURA_DMG=1.1,AURA_CD=.75,AURA_T=360,ULT_X=260,U
 const POWER=[1.24,.85,.98,.98,.82,1.02,.98,1.04,1.27,1.04];
 const chip=(o,d)=>{o.dmg+=d*.65};
 const inUlt=(f,o)=>Math.abs(o.x-f.x)<ULT_X&&(o.x-f.x)*f.face>-40&&Math.abs(o.y-f.y)<ULT_Y;
-// startup the opponent can dodge or interrupt; true on the frame the ult connects
+// Lock the target when the protected windup ends.
 function ultGate(f,o,i){
- if(f.wind>0){if(f.stun>0){f.wind=0;f.meter=50;return false}
-  for(const q in i)if(q!='pure')i[q]=0;f.vx*=.7;
+ if(f.wind>0){f.stun=0;f.lock=0;f.inv=max(f.inv,2);
+  for(const q in i)if(q!='pure')i[q]=0;f.vx=f.vy=0;
   if(--f.wind)return false;
   if(o.stock>0){
    // A full-meter ultimate should not miss because the opponent dodged during startup.
    f.face=o.x<f.x?-1:1;o.x=max(STAGE_L+24,min(STAGE_R-24,f.x+f.face*120));o.y=f.y;
    o.vx=o.vy=0;o.inv=0;o.guarding=false;o.guard=0;o.m=null;
-   if(inUlt(f,o)){f.meter=0;f.fresh=1;f.rep=0;f.jf=0;return true}
+   f.meter=0;f.fresh=1;f.rep=0;f.jf=0;return true
   }
   f.meter=50;say(f.x,f.y-150,f.col,'WHIFF!',40);return false}
- if(i.i&&f.meter>=100&&!(f.aura>0)&&f.stun<=0&&!(f.lock>0)&&o.stock>0){f.wind=ULT_WIND;f.m=null;f.buf={};for(const key in i)if(key!='pure')i[key]=0;say(f.x,f.y-150,f.col,'ULT!',f.wind);sfx('beam_charge',f.x)}
+ if(i.i&&f.meter>=100&&!(f.aura>0)&&f.stun<=0&&!(f.lock>0)&&o.stock>0){f.wind=ULT_WIND;f.inv=max(f.inv,ULT_WIND+3);f.m=null;f.buf={};for(const key in i)if(key!='pure')i[key]=0;say(f.x,f.y-150,f.col,'ULT!',f.wind);sfx('beam_charge',f.x)}
  return false}
 const ultRate=f=>(f.relic==='star'?1.6:f.relic==='crown'&&f.dmg>=80?1.3:1);
 function hit(f,o,dmg,base,gr,ang,dir){
@@ -605,6 +731,10 @@ if(fx.length>900)fx.splice(0,fx.length-900);punch*=.88;F.forEach(follow);
 fx.forEach(p=>{p.t++;p.x+=p.vx;p.y+=p.vy;p.vx*=.93;p.vy*=.93;if(p.g)p.vy+=p.g;if(p.k=='fire'){p.vx+=Math.sin(p.y*.07+frame*.21+p.ph)*.8;p.vy-=.22}});fx=fx.filter(p=>p.t<p.life);
 shake*=.86;if(flash>0)flash--;
 if(mode!='play')return;
+else if(F[0].specialEnd||F[1].specialEnd){
+ const i=F[0].specialEnd?0:1;finishSignature(F[i],F[1-i]);
+ for(const key in P)delete P[key];NP=[0,0];return
+}
 else if(down){downTick();for(const k in P)delete P[k];NP=[0,0];return}
 else if(fin){finTick();for(const k in P)delete P[k];NP=[0,0];return}
 else if(nova){novaTick();for(const k in P)delete P[k];NP=[0,0];return}
@@ -617,8 +747,8 @@ else{
  if(train)trainTick();
  hazards();
  step(F[0],F[1],input(0));
- if(mode=='play'&&!finish)step(F[1],F[0],two?input(1):train&&train.dummy!='Fight'?{j:train.dummy=='Jump'&&frame%60==0}:ai(F[1],F[0]));
-  if(finish){for(const k in P)delete P[k];NP=[0,0];return}
+ if(mode=='play'&&!finish&&!F[0].specialEnd&&!fin&&!zf&&!nova)step(F[1],F[0],two?input(1):train&&train.dummy!='Fight'?{j:train.dummy=='Jump'&&frame%60==0}:ai(F[1],F[0]));
+  if(finish||F[0].specialEnd||F[1].specialEnd){for(const k in P)delete P[k];NP=[0,0];return}
   if(!train&&!star&&frame%1800<2)star={x:R(330,950),y:-60,life:700};
   if(star){if(star.y<450)star.y+=3;star.x+=Math.sin(frame*.03)*2;
    const w=F.find(f=>f.stock>0&&Math.hypot(f.x-star.x,f.y-40-star.y)<65);
@@ -673,7 +803,7 @@ else{f.vx*=.7;if(t==10){zap(200,700,.1,'triangle');if(near(150,100))H(3,3,0,75,7
  if(t==36||t==46){zap(500+t*10,1500,.08,'triangle');f.vy=-6;if(near(140,150))H(3,3,0,85,5)}
  if(t==54)f.vy=12;if(t==62){f.sx=f.x+f.face*50;f.sy=f.y;zap(160,40,.35);if(near(170,190))H(8,12,.11,60,16);shake=18}if(t>=73)f.m=null}}
 let intro=null;
-const whoIs=f=>f.tx?4:f.gap?3:f.cm?2:f.v?1:0;
+const whoIs=f=>ROSTER[f.id]?.base??0;
 // LINES[speaker][opponent]: Eww Gaming, Vantax, CMGAMER, Vyndigo, TEXOS
 const LINES=[
 ['Who gave you admin?','Lurking is not allowed.','No hats in my server.','Ticket closed. You too.','Uncross your arms. Now.'],
