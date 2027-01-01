@@ -1,0 +1,902 @@
+[
+ {
+  "id": "skin_shogun",
+  "type": "skin",
+  "price": 0,
+  "name": "Solar Shogun"
+ },
+ {
+  "id": "wing_sunrise",
+  "type": "wing",
+  "price": 0,
+  "name": "Seraph Prime"
+ },
+ {
+  "id": "pet_ember",
+  "type": "pet",
+  "price": 0,
+  "name": "Ember Wyrm"
+ },
+ {
+  "id": "aura_sun",
+  "type": "aura",
+  "price": 0,
+  "name": "Solar Sovereign"
+ },
+ {
+  "id": "trail_drive",
+  "type": "trail",
+  "price": 0,
+  "name": "Hyperlane"
+ },
+ {
+  "id": "ko_void",
+  "type": "ko",
+  "price": 0,
+  "name": "Event Horizon"
+ },
+ {
+  "id": "emote_cat",
+  "type": "emote",
+  "price": 0,
+  "name": "Pixel Purr",
+  "key": "cat"
+ },
+ {
+  "id": "relic_sun",
+  "type": "relic",
+  "price": 0,
+  "name": "Daybreaker",
+  "key": "sun"
+ },
+ {
+  "id": "skin_arc",
+  "type": "skin",
+  "price": 0,
+  "name": "Arc Runner"
+ },
+ {
+  "id": "wing_inferno",
+  "type": "wing",
+  "price": 0,
+  "name": "Hellkite"
+ },
+ {
+  "id": "pet_spore",
+  "type": "pet",
+  "price": 0,
+  "name": "Moss Cap"
+ },
+ {
+  "id": "aura_eye",
+  "type": "aura",
+  "price": 0,
+  "name": "The Watcher"
+ },
+ {
+  "id": "trail_arc",
+  "type": "trail",
+  "price": 0,
+  "name": "Thunderclap"
+ },
+ {
+  "id": "ko_pop",
+  "type": "ko",
+  "price": 0,
+  "name": "Comic Crush"
+ },
+ {
+  "id": "emote_rage",
+  "type": "emote",
+  "price": 0,
+  "name": "Tilted",
+  "key": "rage"
+ },
+ {
+  "id": "relic_wing",
+  "type": "relic",
+  "price": 0,
+  "name": "Skystrider",
+  "key": "wing"
+ },
+ {
+  "id": "skin_glacier",
+  "type": "skin",
+  "price": 0,
+  "name": "Glacier Tyrant"
+ },
+ {
+  "id": "wing_moth",
+  "type": "wing",
+  "price": 0,
+  "name": "Moonlit Moth"
+ },
+ {
+  "id": "pet_flux",
+  "type": "pet",
+  "price": 0,
+  "name": "Bit Bunny"
+ },
+ {
+  "id": "aura_spirit",
+  "type": "aura",
+  "price": 0,
+  "name": "Foxfire"
+ },
+ {
+  "id": "trail_ghost",
+  "type": "trail",
+  "price": 0,
+  "name": "Ghost Parade"
+ },
+ {
+  "id": "ko_skull",
+  "type": "ko",
+  "price": 0,
+  "name": "Soul Eater"
+ },
+ {
+  "id": "emote_star",
+  "type": "emote",
+  "price": 60,
+  "name": "Starstruck",
+  "key": "star"
+ },
+ {
+  "id": "relic_vamp",
+  "type": "relic",
+  "price": 220,
+  "name": "Blood Pact",
+  "key": "vamp"
+ },
+ {
+  "id": "skin_briar",
+  "type": "skin",
+  "price": 0,
+  "name": "Briar King"
+ },
+ {
+  "id": "wing_boost",
+  "type": "wing",
+  "price": 0,
+  "name": "Ion Boosters"
+ },
+ {
+  "id": "pet_blob",
+  "type": "pet",
+  "price": 0,
+  "name": "King Pudding"
+ },
+ {
+  "id": "aura_bolt",
+  "type": "aura",
+  "price": 0,
+  "name": "Live Wire"
+ },
+ {
+  "id": "trail_fire",
+  "type": "trail",
+  "price": 0,
+  "name": "Afterburner"
+ },
+ {
+  "id": "ko_bloom",
+  "type": "ko",
+  "price": 0,
+  "name": "Full Bloom"
+ },
+ {
+  "id": "emote_cry",
+  "type": "emote",
+  "price": 60,
+  "name": "Saltwater",
+  "key": "cry"
+ },
+ {
+  "id": "relic_glass",
+  "type": "relic",
+  "price": 100,
+  "name": "Chronoshift",
+  "key": "glass"
+ },
+ {
+  "id": "skin_orbit",
+  "type": "skin",
+  "price": 0,
+  "name": "Event Horizon"
+ },
+ {
+  "id": "wing_pixel",
+  "type": "wing",
+  "price": 0,
+  "name": "Prism Rush"
+ },
+ {
+  "id": "pet_jelly",
+  "type": "pet",
+  "price": 0,
+  "name": "Astral Jelly"
+ },
+ {
+  "id": "aura_flowers",
+  "type": "aura",
+  "price": 0,
+  "name": "Bloom Festival"
+ },
+ {
+  "id": "trail_petal",
+  "type": "trail",
+  "price": 0,
+  "name": "Cherry Drift"
+ },
+ {
+  "id": "ko_ice",
+  "type": "ko",
+  "price": 0,
+  "name": "Flash Freeze"
+ },
+ {
+  "id": "emote_devil",
+  "type": "emote",
+  "price": 100,
+  "name": "Little Menace",
+  "key": "devil"
+ },
+ {
+  "id": "relic_star",
+  "type": "relic",
+  "price": 0,
+  "name": "Supernova Core",
+  "key": "star"
+ },
+ {
+  "id": "skin_inferno",
+  "type": "skin",
+  "price": 0,
+  "name": "Hellbent"
+ },
+ {
+  "id": "wing_phoenix",
+  "type": "wing",
+  "price": 220,
+  "name": "Sunfire Rebirth"
+ },
+ {
+  "id": "pet_fox",
+  "type": "pet",
+  "price": 150,
+  "name": "Shrine Fox"
+ },
+ {
+  "id": "aura_signal",
+  "type": "aura",
+  "price": 150,
+  "name": "System Override"
+ },
+ {
+  "id": "trail_prism",
+  "type": "trail",
+  "price": 100,
+  "name": "Pixel Rainbow"
+ },
+ {
+  "id": "ko_crown",
+  "type": "ko",
+  "price": 150,
+  "name": "Coronation"
+ },
+ {
+  "id": "emote_love",
+  "type": "emote",
+  "price": 0,
+  "name": "Heart Eyes",
+  "key": "love"
+ },
+ {
+  "id": "relic_shield",
+  "type": "relic",
+  "price": 100,
+  "name": "Titan Guard",
+  "key": "shield"
+ },
+ {
+  "id": "skin_fox",
+  "type": "skin",
+  "price": 150,
+  "name": "Paper Fox"
+ },
+ {
+  "id": "wing_void",
+  "type": "wing",
+  "price": 150,
+  "name": "Event Horizon"
+ },
+ {
+  "id": "pet_vamp",
+  "type": "pet",
+  "price": 60,
+  "name": "Plum Bat"
+ },
+ {
+  "id": "aura_orbit",
+  "type": "aura",
+  "price": 150,
+  "name": "Planetarium"
+ },
+ {
+  "id": "trail_stars",
+  "type": "trail",
+  "price": 60,
+  "name": "Starcatcher"
+ },
+ {
+  "id": "ko_bolt",
+  "type": "ko",
+  "price": 100,
+  "name": "Thunder God"
+ },
+ {
+  "id": "emote_gg",
+  "type": "emote",
+  "price": 0,
+  "name": "Good Game",
+  "key": "gg"
+ },
+ {
+  "id": "relic_boot",
+  "type": "relic",
+  "price": 0,
+  "name": "Flashstep",
+  "key": "boot"
+ },
+ {
+  "id": "skin_anubis",
+  "type": "skin",
+  "price": 220,
+  "name": "Night Pharaoh"
+ },
+ {
+  "id": "wing_sakura",
+  "type": "wing",
+  "price": 100,
+  "name": "Cherry Bloom"
+ },
+ {
+  "id": "pet_shark",
+  "type": "pet",
+  "price": 60,
+  "name": "Reef Rocket"
+ },
+ {
+  "id": "aura_sword",
+  "type": "aura",
+  "price": 220,
+  "name": "Crimson Oath"
+ },
+ {
+  "id": "trail_shard",
+  "type": "trail",
+  "price": 60,
+  "name": "Glacier Fang"
+ },
+ {
+  "id": "ko_meteor",
+  "type": "ko",
+  "price": 150,
+  "name": "Meteor Strike"
+ },
+ {
+  "id": "emote_bot",
+  "type": "emote",
+  "price": 60,
+  "name": "Error 404",
+  "key": "bot"
+ },
+ {
+  "id": "relic_fire",
+  "type": "relic",
+  "price": 150,
+  "name": "Infernal Fang",
+  "key": "fire"
+ },
+ {
+  "id": "skin_rose",
+  "type": "skin",
+  "price": 150,
+  "name": "Rose Paladin"
+ },
+ {
+  "id": "wing_crystal",
+  "type": "wing",
+  "price": 100,
+  "name": "Shard Storm"
+ },
+ {
+  "id": "pet_mimic",
+  "type": "pet",
+  "price": 100,
+  "name": "Snack Chest"
+ },
+ {
+  "id": "aura_frost",
+  "type": "aura",
+  "price": 100,
+  "name": "Frost Cathedral"
+ },
+ {
+  "id": "trail_coil",
+  "type": "trail",
+  "price": 220,
+  "name": "Jade Serpent"
+ },
+ {
+  "id": "ko_fireworks",
+  "type": "ko",
+  "price": 100,
+  "name": "Grand Finale"
+ },
+ {
+  "id": "emote_ghost",
+  "type": "emote",
+  "price": 60,
+  "name": "Boo!",
+  "key": "ghost"
+ },
+ {
+  "id": "relic_phoenix",
+  "type": "relic",
+  "price": 220,
+  "name": "Phoenix Pinion",
+  "key": "phoenix"
+ },
+ {
+  "id": "skin_midas",
+  "type": "skin",
+  "price": 220,
+  "name": "Midas Touch"
+ },
+ {
+  "id": "wing_mecha",
+  "type": "wing",
+  "price": 150,
+  "name": "Vector Blades"
+ },
+ {
+  "id": "pet_axo",
+  "type": "pet",
+  "price": 60,
+  "name": "Peach Fizz"
+ },
+ {
+  "id": "aura_toxic",
+  "type": "aura",
+  "price": 60,
+  "name": "Toxic Swamp"
+ },
+ {
+  "id": "trail_bubbles",
+  "type": "trail",
+  "price": 60,
+  "name": "Bubble Jet"
+ },
+ {
+  "id": "ko_cat",
+  "type": "ko",
+  "price": 220,
+  "name": "Cataclysm"
+ },
+ {
+  "id": "emote_cool",
+  "type": "emote",
+  "price": 60,
+  "name": "Too Cool",
+  "key": "cool"
+ },
+ {
+  "id": "relic_frost",
+  "type": "relic",
+  "price": 220,
+  "name": "Winter Prism",
+  "key": "frost"
+ },
+ {
+  "id": "skin_toxic",
+  "type": "skin",
+  "price": 100,
+  "name": "Acid Spill"
+ },
+ {
+  "id": "wing_tidal",
+  "type": "wing",
+  "price": 100,
+  "name": "Great Wave"
+ },
+ {
+  "id": "pet_astro",
+  "type": "pet",
+  "price": 220,
+  "name": "Orbit Cat"
+ },
+ {
+  "id": "aura_rune",
+  "type": "aura",
+  "price": 150,
+  "name": "Blood Pact"
+ },
+ {
+  "id": "trail_slash",
+  "type": "trail",
+  "price": 100,
+  "name": "Ink Reaper"
+ },
+ {
+  "id": "ko_cut",
+  "type": "ko",
+  "price": 150,
+  "name": "Final Cut"
+ },
+ {
+  "id": "emote_frog",
+  "type": "emote",
+  "price": 100,
+  "name": "Toad Mode",
+  "key": "frog"
+ },
+ {
+  "id": "relic_thunder",
+  "type": "relic",
+  "price": 150,
+  "name": "Thunderbolt",
+  "key": "thunder"
+ },
+ {
+  "id": "skin_bass",
+  "type": "skin",
+  "price": 60,
+  "name": "Bass Drop"
+ },
+ {
+  "id": "wing_chains",
+  "type": "wing",
+  "price": 150,
+  "name": "Soul Shackles"
+ },
+ {
+  "id": "pet_boo",
+  "type": "pet",
+  "price": 100,
+  "name": "Little Reaper"
+ },
+ {
+  "id": "aura_hearts",
+  "type": "aura",
+  "price": 100,
+  "name": "Love Struck"
+ },
+ {
+  "id": "trail_grid",
+  "type": "trail",
+  "price": 60,
+  "name": "Signal Loss"
+ },
+ {
+  "id": "ko_ufo",
+  "type": "ko",
+  "price": 150,
+  "name": "Abduction"
+ },
+ {
+  "id": "emote_zz",
+  "type": "emote",
+  "price": 0,
+  "name": "AFK",
+  "key": "zz"
+ },
+ {
+  "id": "relic_gauntlet",
+  "type": "relic",
+  "price": 100,
+  "name": "Meteor Fist",
+  "key": "gauntlet"
+ },
+ {
+  "id": "skin_storm",
+  "type": "skin",
+  "price": 150,
+  "name": "Storm Caller"
+ },
+ {
+  "id": "wing_pixie",
+  "type": "wing",
+  "price": 60,
+  "name": "Dewdrop"
+ },
+ {
+  "id": "pet_crab",
+  "type": "pet",
+  "price": 60,
+  "name": "Ruby Claws"
+ },
+ {
+  "id": "aura_music",
+  "type": "aura",
+  "price": 100,
+  "name": "Club Royal"
+ },
+ {
+  "id": "trail_slime",
+  "type": "trail",
+  "price": 60,
+  "name": "Acid Spill"
+ },
+ {
+  "id": "ko_candy",
+  "type": "ko",
+  "price": 60,
+  "name": "Sugar Rush"
+ },
+ {
+  "id": "emote_skull",
+  "type": "emote",
+  "price": 100,
+  "name": "Knocked Out",
+  "key": "skull"
+ },
+ {
+  "id": "relic_mirror",
+  "type": "relic",
+  "price": 60,
+  "name": "Mirror Shard",
+  "key": "mirror"
+ },
+ {
+  "id": "skin_dragon",
+  "type": "skin",
+  "price": 220,
+  "name": "Dragon Jade"
+ },
+ {
+  "id": "wing_seal",
+  "type": "wing",
+  "price": 100,
+  "name": "Crimson Shrine"
+ },
+ {
+  "id": "pet_pad",
+  "type": "pet",
+  "price": 60,
+  "name": "Pocket Player"
+ },
+ {
+  "id": "aura_flare",
+  "type": "aura",
+  "price": 150,
+  "name": "Wildfire"
+ },
+ {
+  "id": "trail_joker",
+  "type": "trail",
+  "price": 150,
+  "name": "Wild Card"
+ },
+ {
+  "id": "ko_dragon",
+  "type": "ko",
+  "price": 220,
+  "name": "Dragon Seal"
+ },
+ {
+  "id": "emote_spark",
+  "type": "emote",
+  "price": 150,
+  "name": "Overcharged",
+  "key": "spark"
+ },
+ {
+  "id": "relic_bloom",
+  "type": "relic",
+  "price": 0,
+  "name": "Heartbloom",
+  "key": "bloom"
+ },
+ {
+  "id": "skin_iron",
+  "type": "skin",
+  "price": 100,
+  "name": "Iron Furnace"
+ },
+ {
+  "id": "wing_music",
+  "type": "wing",
+  "price": 60,
+  "name": "Bass Drop"
+ },
+ {
+  "id": "pet_sun",
+  "type": "pet",
+  "price": 100,
+  "name": "Eggclipse"
+ },
+ {
+  "id": "aura_bat",
+  "type": "aura",
+  "price": 100,
+  "name": "Bat Colony"
+ },
+ {
+  "id": "trail_beat",
+  "type": "trail",
+  "price": 100,
+  "name": "Bass Drop"
+ },
+ {
+  "id": "emote_shock",
+  "type": "emote",
+  "price": 60,
+  "name": "No Way",
+  "key": "shock"
+ },
+ {
+  "id": "relic_crown",
+  "type": "relic",
+  "price": 150,
+  "name": "Last Stand",
+  "key": "crown"
+ },
+ {
+  "id": "skin_moon",
+  "type": "skin",
+  "price": 100,
+  "name": "Moonblade"
+ },
+ {
+  "id": "wing_saber",
+  "type": "wing",
+  "price": 220,
+  "name": "Sword Choir"
+ },
+ {
+  "id": "pet_snail",
+  "type": "pet",
+  "price": 150,
+  "name": "Cosmic Snail"
+ },
+ {
+  "id": "aura_prism",
+  "type": "aura",
+  "price": 220,
+  "name": "Prism Ascendant"
+ },
+ {
+  "id": "trail_love",
+  "type": "trail",
+  "price": 60,
+  "name": "Heartbreaker"
+ },
+ {
+  "id": "emote_clown",
+  "type": "emote",
+  "price": 100,
+  "name": "Circus Act",
+  "key": "clown"
+ },
+ {
+  "id": "relic_eye",
+  "type": "relic",
+  "price": 60,
+  "name": "Third Eye",
+  "key": "eye"
+ },
+ {
+  "id": "skin_kraken",
+  "type": "skin",
+  "price": 100,
+  "name": "Kraken Lord"
+ },
+ {
+  "id": "wing_ivy",
+  "type": "wing",
+  "price": 60,
+  "name": "Wildheart"
+ },
+ {
+  "id": "pet_witch",
+  "type": "pet",
+  "price": 100,
+  "name": "Bog Witch"
+ },
+ {
+  "id": "trail_chain",
+  "type": "trail",
+  "price": 150,
+  "name": "Hellbound"
+ },
+ {
+  "id": "relic_comet",
+  "type": "relic",
+  "price": 100,
+  "name": "Starfall",
+  "key": "comet"
+ },
+ {
+  "id": "skin_moth",
+  "type": "skin",
+  "price": 150,
+  "name": "Glasswing"
+ },
+ {
+  "id": "wing_dusk",
+  "type": "wing",
+  "price": 60,
+  "name": "Dusk Raven"
+ },
+ {
+  "id": "pet_frost",
+  "type": "pet",
+  "price": 60,
+  "name": "Frostbite"
+ },
+ {
+  "id": "trail_dna",
+  "type": "trail",
+  "price": 220,
+  "name": "Double Helix"
+ },
+ {
+  "id": "relic_echo",
+  "type": "relic",
+  "price": 60,
+  "name": "Bass Cannon",
+  "key": "echo"
+ },
+ {
+  "id": "skin_ghost",
+  "type": "skin",
+  "price": 60,
+  "name": "Ghost Signal"
+ },
+ {
+  "id": "wing_card",
+  "type": "wing",
+  "price": 100,
+  "name": "Royal Flush"
+ },
+ {
+  "id": "pet_horn",
+  "type": "pet",
+  "price": 150,
+  "name": "Volt Stag"
+ },
+ {
+  "id": "relic_moon",
+  "type": "relic",
+  "price": 100,
+  "name": "Nightshift",
+  "key": "moon"
+ },
+ {
+  "id": "skin_seraph",
+  "type": "skin",
+  "price": 220,
+  "name": "Seraph Zero"
+ },
+ {
+  "id": "wing_orbit",
+  "type": "wing",
+  "price": 150,
+  "name": "Grand Orrery"
+ },
+ {
+  "id": "pet_panda",
+  "type": "pet",
+  "price": 100,
+  "name": "Bao Bao"
+ },
+ {
+  "id": "relic_shell",
+  "type": "relic",
+  "price": 0,
+  "name": "Iron Bastion",
+  "key": "shell"
+ }
+]
