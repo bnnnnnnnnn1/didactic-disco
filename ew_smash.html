@@ -423,7 +423,7 @@ body,button,input{font-family:Pix,monospace;font-variant-ligatures:none}
 </style>
 <div id="updates" hidden><section class="updatesPanel glass" role="dialog" aria-modal="true" aria-labelledby="updatesTitle">
  <div class="updatesHead"><h2 id="updatesTitle">LATEST UPDATES</h2><button id="updatesClose" class="no">Close</button></div>
- <h3>Gameplay</h3><ul><li>Ultimate startup can’t be interrupted, and the target is pulled into range for the hit.</li><li>Impact flashes keep the game’s colors visible.</li></ul>
+ <h3>Gameplay</h3><ul><li>Ultimate startup can’t be interrupted, and the target is pulled into range for the hit.</li><li>Classic black-and-white impact frames return and now reset cleanly between matches.</li></ul>
  <h3>Online play</h3><ul><li>Lobby starts sync more reliably between players.</li><li>Matches use a direct player connection when available to reduce network delay.</li></ul>
  <h3>Quality of life</h3><ul><li>Matches keep simulating when you switch tabs, as long as your browser allows background activity.</li></ul>
 </section></div>
@@ -2079,7 +2079,7 @@ if(b.cool<=0&&near(b.s+30)){b.cool=b.hat==3?60:24;if(b.hat==3){sfx('giant_glove_
 return b.age<(b.hat==3?55:120)}
 function raise(f,x,life=420){if(sold.filter(q=>q.o==f).length<5)sfx('soldiers_summon',x),sold.push({o:f,x:max(STAGE_L+10,min(STAGE_R-10,x)),y:520,t:0,a:0,k:1,life})}
 function flame(x,y,col,back=Math.random()<.4){add({x,y,vx:R(-2,2),vy:R(-3,-.5),col,s:R(10,18),life:R(16,30)|0,k:'fire',ph:R(0,6),back})}
-function start(){KOShow.reset();down=null;if(mode!='play')train=null;fin=null;zf=null;gv=[];newMap();born=frame;F=fighters();nova=null;voiceEnd=0;fx=[];orbs=[];sold=[];mode='play';winner=null;over=0;two=!!net||!!window.ArenaHome?.duo();window.EWVault?.startMatch();cine=stop=slow=punch=0;later=[];paused=false;c.style.filter='';star=null;finish=0;intro={t:0};Score.preview=-1;sfx('fighter_lock_in',640,.68,.96);0}
+function start(){KOShow.reset();imp=null;down=null;if(mode!='play')train=null;fin=null;zf=null;gv=[];newMap();born=frame;F=fighters();nova=null;voiceEnd=0;fx=[];orbs=[];sold=[];mode='play';winner=null;over=0;two=!!net||!!window.ArenaHome?.duo();window.EWVault?.startMatch();cine=stop=slow=punch=0;later=[];paused=false;c.style.filter='';star=null;finish=0;intro={t:0};Score.preview=-1;sfx('fighter_lock_in',640,.68,.96);0}
 F=fighters();
 
 const add=p=>fx.push({vx:0,vy:0,t:0,life:30,s:4,col:'#2bff66',k:'dot',...p});
@@ -5898,10 +5898,10 @@ const world=layer(),bgL=layer(world),stL=layer(world);
    impT.clear();impS.forEach(o=>o.rotation=0);
       impL.pivot.copyFrom(world.pivot);impL.position.copyFrom(world.position);impL.scale.copyFrom(world.scale);
    const T=imp.big?age>>1:age,n3=min(2,T/6|0),t=T%6,impactColor=Number.isFinite(imp.col)?imp.col:0xdfe6f0,bg=[0x05030c,0xffffff,impactColor][n3],ink=[0xffffff,0x05030c,0x05030c][n3],hot=[impactColor,impactColor,0xffffff][n3],{x,y,a}=imp,C=Math.cos(a),S=Math.sin(a),g=impG;
-   const poly=(c,p,al=.72)=>g.beginFill(c,al).drawPolygon(p).endFill();
+   const poly=(c,p,al=1)=>g.beginFill(c,al).drawPolygon(p).endFill();
    const ray=(q,r0,r1,w,c)=>poly(c,[x+Math.cos(q)*r0,y+Math.sin(q)*r0,x+Math.cos(q-w)*r1,y+Math.sin(q-w)*r1,x+Math.cos(q+w)*r1,y+Math.sin(q+w)*r1]);
    const star=(n,ro,ri,c,rot)=>{const p=[];for(let j=0;j<n*2;j++){const q=j*Math.PI/n+rot,r=j%2?ri:ro*(.55+hash(j,n)*.7);p.push(x+Math.cos(q)*r,y+Math.sin(q)*r)}poly(c,p)};
-   g.clear().beginFill(bg,.2).drawRect(-1500,-1500,4300,3700).endFill();
+   g.clear().beginFill(bg).drawRect(-1500,-1500,4300,3700).endFill();
    // tapered focus lines, rushing inward then blowing out
    for(let j=0;j<90;j++){const q=j*TAU/90+hash(j,n3)*.09,r=(n3?90+t*26:330-t*38)+hash(j,n3+7)*190;ray(q,r,1800,.003+hash(j,3+n3)*.012,j%9?ink:hot)}
    if(n3==0){star(8,190-t*22,9,hot,.2);star(8,110-t*12,6,ink,.2)}
@@ -7635,7 +7635,7 @@ function matched(conn,id,n,me,qpeer){net={conn,id,me,live:false,party:me==0,thei
  toMenu();played(id,n);sfx('countdown_beep',640,.6);toast('q','Match found: '+n+'!');setTimeout(()=>{if(net?.conn==conn&&!net.party)leave('Couldn’t join. Try again.')},10000)}
 
 // ---------- mode menu, pause menu and training ----------
-function clearScene(){cancelProof();KOShow.reset();intro=null;fin=down=zf=nova=null;gv=[];cine=stop=slow=finish=flash=shake=punch=0;star=null;later=[];fx=[];orbs=[];sold=[]}
+function clearScene(){cancelProof();KOShow.reset();imp=null;intro=null;fin=down=zf=nova=null;gv=[];cine=stop=slow=finish=flash=shake=punch=0;star=null;later=[];fx=[];orbs=[];sold=[]}
 function toMenu(){clearScene();if(train?.tut)tutDone();mode='title';paused=false;two=false;train=null;over=cine=stop=slow=0;c.style.filter='';F=fighters();fx=[];orbs=[];sold=[];later=[];star=null;$('fp').hidden=true}
 function localGame(){if(net)return;toMenu();audio();start();document.activeElement?.blur();c.focus()}
 function training(){if(net)return;window.ArenaHome?.solo();practice=true;try{localGame()}finally{practice=false}train={dummy:'Stand',ult:false,cool:false,last:0,hits:0,sum:0,best:0,prev:0}}

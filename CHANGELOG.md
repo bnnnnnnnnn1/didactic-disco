@@ -5,7 +5,7 @@
 ### Gameplay
 
 - Ultimate startup can’t be interrupted, and the target is pulled into range for the hit.
-- Impact flashes keep the game’s colors visible.
+- Classic black-and-white impact frames return and reset cleanly between matches.
 
 ### Online play
 
