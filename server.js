@@ -17,8 +17,8 @@ const send = (ws, m) => {
     ws.send(JSON.stringify(m));
   }
 };
-const map = (n) => check(n, 5, -1),
-  pick = (n) => check(n, 4);
+const { okPick: pick } = require('./roster');
+const map = (n) => check(n, 5, -1);
 function createGame({
   dir = process.env.DATA_DIR || __dirname,
   now = () => performance.now(),

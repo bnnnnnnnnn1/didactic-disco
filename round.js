@@ -1,9 +1,10 @@
 'use strict';
 const createRound = require('./referee');
 const { randomUUID } = require('node:crypto');
+const { okPick } = require('./roster');
 const mask = (m) => Number.isInteger(m) && m >= 0 && m <= 4095;
 const check = (n, max, min = 0) => Number.isInteger(n) && n >= min && n <= max;
-const picks = (a) => Array.isArray(a) && a.length === 2 && a.every((n) => check(n, 4));
+const picks = (a) => Array.isArray(a) && a.length === 2 && okPick(a[0]) && okPick(a[1]);
 class Round {
   constructor(config, players, now) {
     this.id = randomUUID();
