@@ -1,6 +1,0 @@
-node_modules/
-*.sqlite*
-backups/
-mail.json*
-EW-*-private.json
-.env
