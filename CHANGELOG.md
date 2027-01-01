@@ -2,6 +2,11 @@
 
 ## Latest updates
 
+### Fighter upgrades
+
+- Rave, Nova, Gretz and both awakened fighters have updated sprites and animations for movement, attacks and victory poses.
+- Each newcomer has unique matchup dialogue, parry reactions and ultimate callouts. Swap sides to see the other exchange.
+
 ### New fighters
 
 - Rave can reel opponents in with Pincer and reverse his Turbo dash. Gretz has a smaller sprite, a hockey stick and a bouncing bank shot.

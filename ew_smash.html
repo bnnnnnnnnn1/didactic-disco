@@ -423,6 +423,7 @@ body,button,input{font-family:Pix,monospace;font-variant-ligatures:none}
 </style>
 <div id="updates" hidden><section class="updatesPanel glass" role="dialog" aria-modal="true" aria-labelledby="updatesTitle">
  <div class="updatesHead"><h2 id="updatesTitle">LATEST UPDATES</h2><button id="updatesClose" class="no">Close</button></div>
+ <h3>Fighter upgrades</h3><ul><li>All five newcomers have new animations, matchup dialogue and ultimate callouts. Swap sides to hear the other opener.</li></ul>
  <h3>New fighters</h3><ul><li>Rave and Gretz join the fight with turbo pincers and bank shots. Gretz now has a smaller sprite and a hockey stick.</li><li>Control gravity with Nova, build walls with Awakened Eww, or freeze opponents with Awakened Vyndigo.</li></ul>
  <h3>Gameplay</h3><ul><li>Ultimate startup can’t be interrupted, and the target is pulled into range for the hit.</li><li>Classic black-and-white impact frames return and now reset cleanly between matches.</li></ul>
  <h3>Online play</h3><ul><li>Lobby starts sync more reliably between players.</li><li>Matches use a direct player connection when available to reduce network delay.</li></ul>
@@ -2444,6 +2445,7 @@ function startSignature(f,o){
  f.specialEnd={t:0,k,x:max(390,min(890,o.x))};
  for(const q of [f,o])Object.assign(q,{m:null,buf:{},vx:0,vy:0,guarding:false,frozen:0});
  f.inv=45;f.meter=0;orbs=[];later=[];sold=[];
+ speak(f,ULT_QUOTES[f.id-5],58);
  say(640,195,f.col,finishNames[f.id-5],78);sfx('ult_activate',f.x)
 }
 function finishSignature(f,o){
@@ -4927,7 +4929,6 @@ function txAnim(f){const since=frame-(f.rxAt??-999);
  if(f.rx=='down'){if(since<50&&f.ground)return['rx_down',0];if(since<66&&f.ground)return['rx_knee',8+((since-50)>>1)]}
  else if(since<32)return['rx_'+f.rx,min(15,since>>1)];
  return f.stun>0?['rx_stagger',8+((frame>>2)%6)]:null}
-// Rave and Gretz share attack keyframes, but their joints articulate independently.
 function racerArt(crab,A,i){
  const kit=pixelKit(),phase=i*TAU/12,s=Math.sin(phase),c=Math.cos(phase),
   run=A==='run',air=A==='jmp'||A==='spin',hurt=A==='hurt'||A==='flinch',
@@ -4939,77 +4940,142 @@ function racerArt(crab,A,i){
   dark=0x600f2e,hot=crab?0xffab41:0xff5460,ice=0x91fdff,
   blend=(a,b,k)=>a.map((v,j)=>v+(b[j]-v)*k),
   idle=[14,-29+s,-12,-22-s,9,-3,-9,-3,1,s*1.25],
-  hit=i>=4&&i<8,guard=A==='guard',cheer=A==='vSky'||A==='vFlex';
+  attack=/^(side|orb|jab|up|down|quake|dash|spike)$/.test(A),
+  hit=attack&&i>=4&&i<8,guard=A==='guard',cheer=A==='vSky'||A==='vFlex';
  let v=POSE[A]||idle;
  if(run)v=[s*17,-32+c*6,-s*17,-31-c*6,-s*16,-3-max(0,c)*12,s*16,-3-max(0,-c)*12,9,Math.abs(s)*3];
  if(A==='jmp')v=blend(POSE.jump,POSE.fall,i/7);
  if(A==='point'||A==='annoyed')v=[25,-42+s*3,-9,-22,10,-3,-10,-3,4,1+s];
  if(A==='teeter')v=[16,-44+s*9,-12,-40-s*9,11,-3,-6,-9,3+s*6,1];
- if(Array.isArray(v[0]))v=i<4?blend(idle,v[0],(i+1)/4):hit?blend(v[0],v[1],[.81,1.08,1.03,1][i-4]):blend(v[1],idle,((i-7)/4)**1.5);
+ if(Array.isArray(v[0]))v=i<4?blend(idle,v[0],(i+1)/4):i<8?blend(v[0],v[1],[.81,1.08,1.03,1][i-4]):blend(v[1],idle,((i-7)/4)**1.5);
  let [a,h,d,e,fx,fy,gx,gy,lean,dip]=v;
+ // Each action has an anticipation, snap and softer follow-through.
+ const force=attack?[0,-.12,-.28,-.37,.83,1,.92,.71,.46,.25,.09,0][i]||0:0,
+  boost=run||A==='dash',blink=A==='idle'&&i===9;
  if(crab){
-  const x=lean*.42,y=-27+dip*.72,body=layer(x,y,lean*.012);
+  const slam=A==='down'||A==='quake',sweep=A==='side'||A==='orb'||A==='jab',
+   x=lean*.35+force*3,y=-27+dip*.68+(run?Math.cos(phase*2)*1.3:guard?5:cheer?-5+s*2:0),
+   roll=lean*.012+(boost?.12:slam?.19*force:cheer?s*.1:-force*.09),body=layer(x,y,roll);
+  if(cheer){
+   // Checkered pennant unfurls on a spring mast.
+   body.l(ink,3,-12,-5,-29,-38);body.l(white,1.2,-12,-5,-29,-38);
+   for(let j=0;j<5;j++)for(let n=0;n<3;n++){
+    const X=-29-j*3,Y=-38+n*3+Math.sin(phase+j*.72)*1.6,D=Math.sin(phase+(j+1)*.72)*1.6-Math.sin(phase+j*.72)*1.6;
+    body.p((j+n)%2?ink:white,X,Y,X-3,Y+D,X-3,Y+D+3,X,Y+3)
+   }
+  }
   // Four pairs of jointed legs scuttle in alternating phases.
   for(const k of [-1,1])for(let j=3;j>=0;j--){
-   const z=phase+j*1.7+k,step=run?Math.sin(z)*7:0,
-    foot=k*(13+j*6)+step,end=-1-(air?7+j:run?max(0,Math.cos(z)*12):0),
+   const z=phase+j*1.7+k,step=boost?Math.sin(z)*7:guard?k*4:0,
+    foot=k*(13+j*6)+step,end=-1-(air?7+j:boost?max(0,Math.cos(z)*12):0),
     bend=k*(17+j*5)+step*.6,cy=y+9-j*1.7,
     leg=[x+k*7,y+7,bend,cy,foot,end-5,foot+k*2,end];
    l(ink,5,...leg);l(j>1?low:red,3.4,...leg);l(hot,1.2,bend-k*2,cy,bend,cy,foot,end-6);
+   o(dark,bend,cy,2.7,2.7,true);o(ice,bend,cy,1.2);
    p(white,foot-1,end-5,foot+1,end-5,foot+k*2,end);
   }
   // Hinged pincers open in anticipation, snapping closed on contact.
   function claw(k,u,v){
    const front=k>0,sh=x+11*k,reach=front?max(13,min(31,u+8)):min(-15,max(-31,u-10)),
-    X=guard?k*12:run?k*(24+s*3):reach,Y=guard?-40:run?y-4+s*5*k:min(-11,v-6),
-    angle=k*(cheer?-1.25:guard?-.92:hit?(A==='up'?-1.25:A==='quake'||A==='down'?.6:0):-.52+s*.18*k),
-    jaw=hit||guard?1:4+c*1.5,arm=[sh,y+3,sh+k*9,y+6,X,Y];
+    X=guard?k*11:cheer?k*(23+3*c):boost?k*(24+s*3):front&&sweep?21+9*force:reach,
+    Y=guard?-38:cheer?-50+s*6*k:boost?y-4+s*5*k:front&&sweep?y-4-force*3:max(-61,min(-11,v-6)),
+    angle=k*(cheer?-1.24+.22*c:guard?-.95:boost?-.14:hit?(A==='up'?-1.25:slam?.48:0):-.56+s*.16*k),
+    jaw=guard?1:cheer?4+3*s*k:attack?max(.5,min(8,4-force*6)):3+c*1.3,arm=[sh,y+3,sh+k*9,y+6,X,Y];
    l(ink,7,...arm);l(low,5,...arm);l(hot,1.6,...arm);
    const {p,b,l:detail}=layer(X,Y,angle,k,1);
    b(low,-8,2,-6,-7,2,-10,10,-9,15,-jaw,5,-jaw-1,1,0,6,jaw,14,jaw,9,9,0,10,-6,7);
    p(red,-7,1,-5,-6,3,-9,10,-8,14,-jaw-1,4,-jaw-2,-1,0,5,jaw+1,12,jaw+1,6,7,-4,6);
    p(hot,-5,-4,2,-9,10,-8,13,-jaw-1,6,-6,0,-5);
    p(white,8,-8,14,-jaw,10,-jaw-1);p(white,9,jaw,14,jaw,10,7);
+   // Ratcheting teeth and ceramic bearing caps.
+   p(white,4,-jaw-2,7,-jaw-2,6,-jaw+.6);
+   p(white,6,jaw+1,10,jaw+1,8,jaw-.7);
+   detail(ink,7,-3,0,-2.9,0);detail(ice,5,-3,0,-2.9,0);detail(ink,2,-3,0,-2.9,0);
    detail(white,1.4,-4,-4,0,-7,4,-7);detail(dark,1,-4,2,0,5);
   }
   // Twin exhausts and a rear spoiler follow the shell.
   for(const h of [-5,3]){
    body.b(ink,-14,h-3,-26,h-5,-27,h+3,-14,h+4);
    body.l(ice,2,-25,h-2,-19,h-1);
-   if(run||A==='dash')body.p(ice,-26,h-3,-36-s*4,h,-26,h+2)
+   body.l(white,1,-27,h-4,-27,h+2);
+   if(boost){
+    body.p(0x197bfc,-27,h-4,-33,h-4,-42+2*c,h+2,-34,h+1,-36,h+3,-27,h+2);
+    body.p(ice,-27,h-3,-38-s*3,h,-27,h+1);
+    body.p(white,-27,h-2,-32,h,-27,h+1)
+   }
   }
   body.l(ink,3,-17,0,-24,-15,-31,-16);
-  body.l(hot,3,-31,-16,-19,-16);
+  body.b(low,-36,-20,-17,-18,-15,-14,-33,-14);
+  body.l(hot,2,-35,-19,-18,-17);body.l(white,1,-29,-17,-26,-17);
   claw(-1,d,e);
   const B=body;
   B.b(low,-19,-3,-13,-11,-5,-13,10,-12,18,-5,20,4,12,12,-8,13,-17,7);
   B.p(red,-18,-3,-12,-10,8,-11,16,-6,18,2,10,8,-9,8,-16,4);
   B.p(hot,-17,-4,-11,-10,8,-11,15,-6,4,-8,-8,-7);
   B.p(0xffcc7e,-10,4,11,3,9,10,2,12,-6,10);
-  B.l(ink,1.6,-3,3,1,5,7,3);B.l(white,1,0,4,5,3);
   for(const k of [-1,1]){
-   const pos=k*8+2,H=-15+k*s;
+   B.l(low,2,k*14,-4,k*11,1,k*13,6);
+   B.l(white,1.5,k*16,-4,k*13,0);
+   for(let j=0;j<3;j++)B.l(dark,1,k*(6+j*2),-6,k*(5+j*2),-3);
+  }
+  B.b(ink,-7,0,7,0,10,2,5,7,-4,7,-7,4);
+  B.l(ice,1.2,-5,2,6,2);B.l(white,1,-3,4,4,4);
+  if(cheer)B.l(hot,2,-2,6,2,6);
+  for(const k of [-1,1]){
+   const pos=k*8+2,H=-15+k*s-(cheer?2:0);
    B.l(ink,6,k*6,-6,pos,H);B.l(hot,4,k*6,-6,pos,H);
-   B.o(white,pos,H,5,6,true);B.o(ink,pos+1,H,3.3,hurt||i===9?.6:4.4);
-   if(!hurt&&i!==9)B.o(ice,pos+2,H-2,1.25);
+   B.o(white,pos,H,5,6,true);B.o(ink,pos+1,H,3.3,hurt||blink?.6:4.4);
+   if(!hurt&&!blink){
+    B.o(ice,pos+2,H-2,1.25);
+    B.o(white,pos,H+1,1);
+    if(attack||boost)B.l(ink,2.3,pos-5*k,H-1,pos+5*k,H-5)
+   }
   }
   // Racing visor with a checker band and two swept fins.
   B.b(ink,-14,-19,-18,-27,-10,-24,-5,-29,7,-28,12,-23,19,-21,14,-19,-4,-21);
   B.p(red,-13,-22,-7,-25,-5,-28,7,-27,11,-23,15,-22);
   for(let j=0;j<8;j++){const X=-10+j*3,Y=-24+2*(j%2);B.p(white,X,Y,X+2.8,Y,X+2.8,Y+2,X,Y+2)}
   B.l(ice,1,-13,-19,-3,-20,14,-19,18,-21);
+  B.b(ink,-6,-30,3,-34,10,-29,5,-26,-3,-26);
+  B.p(hot,-2,-30,5,-33,2,-30,7,-30,-1,-26,1,-29);
   claw(1,a,h);
-  return kit.finish([...body.at(1,-12),turn],ink,1,hot,.5)
+  return kit.finish([...body.at(1,-12),turn+roll],ink,1,hot,.5)
  }
  // Gretz wears striped skates, a maple hoodie and a knit toque.
+ // The skate pushing off the ice recovers behind the weight-bearing leg.
+ const shot=A==='side'||A==='orb'||A==='jab',drive=A==='dash',
+  stride=Math.sin(phase*2),lift=Math.abs(c);
+ if(run){
+  lean=10+2*stride;dip=3+lift*3;
+  fx=4+17*s;gx=-4-17*s;fy=-3-max(0,-c)*9;gy=-3-max(0,c)*9;
+  a=17+6*c;h=-23+stride*2;d=-10-s*6;e=-27+5*c
+ }else if(shot){
+  const wind=A==='jab'?.55:1;
+  lean=4+force*9*wind;dip=3+4*(1-Math.abs(force));
+  fx=11+force*5;gx=-13-force*6;gy=-3-max(0,force)*4;
+  a=9+force*20*wind;h=-24+Math.sin(phase+.5)*4;
+  d=-4+force*12;e=-30+force*4
+ }else if(drive){
+  lean=7+force*10;dip=3+6*force;a=14+force*11;h=-26;d=-10;e=-25;
+ }else if(cheer){
+  lean=-2+c*3;dip=s*2;a=18+c*3;h=-47+s*6;d=-22;e=-48-s*8;
+ }else if(guard){a=17;h=-38;d=13;e=-26;lean=3;dip=6}
  const navy=0x22243c,blue=0x474967,skin=0xffbd88,x=lean*.7,y=-37+dip,H=[lean+2,-50+dip];
  function skate(k,u,v){
   const knee=[(u+lean)*.45+4,(v-21+dip)*.5],leg=[k*4,-21+dip,...knee,u,v-3];
   l(ink,9,...leg);l(navy,7,...leg);l(blue,2,...leg);
   l(white,2,u-3,v-6,u+3,v-6);l(red,2,u-3,v-8,u+3,v-8);
-  const shoe=layer(u,v,air?k*.35:0);
+  o(navy,knee[0],knee[1],4.7,4.4,true);
+  l(blue,2,knee[0]-2,knee[1]-2,knee[0]+3,knee[1]-2);
+  const shoe=layer(u,v,air?k*.35:run&&v<-4?.44:0);
   shoe.b(navy,-4,-5,3,-5,5,-2,9,-1,9,1,-4,1);
-  shoe.l(white,1,1,-4,4,-4,2,-2,6,-2);shoe.l(ice,1.6,-4,2,7,2,9,1);
+  shoe.l(white,1,1,-4,4,-4,2,-2,6,-2);
+  shoe.l(white,2,-2,0,-2,2,5,2,5,0);
+  shoe.l(ice,1.6,-5,2,7,2,10,.5);
+  if(boost&&v>=-4)for(let j=0;j<4;j++){
+   const X=-9-j*4,Y=1-j*(1.3+s*k);
+   shoe.l(j%2?white:ice,1.25,X,Y,X+3,Y+1)
+  }
  }
  function sleeve(k,u,v){
   const elbow=[(x+u)*.5+k*6,(v+y)*.5+6],arm=[x+k*5,y+2,...elbow,u,v];
@@ -5017,8 +5083,14 @@ function racerArt(crab,A,i){
   const cuff=bone(elbow,[u,v]),z=cuff.d;
   cuff.l(white,2,z-6,-3,z-6,3);cuff.l(dark,2,z-3,-3,z-3,3);
   o(navy,u,v,5,4.8,true);l(blue,2,u-3,v-1,u+2,v-2,u+3,v);
-  l(white,1.4,u-2,v+1,u+2,v+1);
+  for(let j=-2;j<=2;j+=2)l(white,1.1,u+j,v-2,u+j+1,v+1);
+  l(red,1.6,u-3,v+3,u+2,v+3);
  }
+ // Knitted neck warmer with a striped tail and fringe.
+ const scarf=layer(x-7,y-5,boost?.18:-.25+s*.12),tail=boost?38:24;
+ scarf.b(low,2,-3,-tail*.55,-5+s*3,-tail,-1+c*4,-tail+4,3+c*4,-tail-2,7+c*4,-tail*.55,4+s*3,0,4);
+ scarf.l(hot,2,0,-2,-tail*.55,-4+s*3,-tail+2,c*4);
+ for(const j of [7,11])scarf.l(white,1.8,-tail+j,-1+c*3,-tail+j+2,5+c*3);
  skate(-1,gx,gy);skate(1,fx,fy);sleeve(-1,d,e);
  const B=layer(x,y,lean*.025);
  B.b(low,-11,-1,-8,-7,6,-6,10,0,9,11,11,18,-10,18,-8,9);
@@ -5028,124 +5100,374 @@ function racerArt(crab,A,i){
  B.p(white,1,0,3,3,5,2,4,5,7,4,6,6,7,7,2,8,2,10,1,10,1,8,-4,7,-3,6,-4,4,-1,5,-2,2,0,3);
  B.b(low,-5,-6,-16,-13,-14,-5,-11,0,-5,2,7,-3);B.l(hot,2,-14,-9,-9,-3,0,-1);
  B.l(white,1,-5,-3,-6,6);B.l(white,1,6,-3,7,4);
- const head=layer(...H,lean*.017),hair=0x5e2733;
+ B.l(white,2,-10,-2,-7,-5,6,-4,9,-1);
+ B.l(dark,3,-6,-4,0,-2,7,-5);
+ B.l(white,1,-7,12,7,12);
+ const tilt=lean*.017+(cheer?-.16:shot?-.14*force:0),head=layer(...H,tilt),hair=0x5e2733;
  head.o(hair,-1,0,11,11,true);head.o(skin,2,1,9,9,true);
  head.p(hair,-11,-4,9,-5,6,-1,5,-3,1,0,1,-3,-4,2,-5,6,-10,7,-8,3,-13,4);
- head.o(skin,-6,4,2,2,true);
+ head.p(hair,-10,-3,-15,1,-12,1,-17,6+s*1.6,-10,5,-12,10,-4,6);
+ head.l(0xab5330,1.2,-11,1,-6,-2,-3,-1);
+ head.o(skin,-6,4,2,2,true);head.l(0xda7345,1,-7,4,-6,3);
+ head.p(0xe7814e,-4,7,3,9,8,6,5,9,0,10);
  for(const u of [1,8]){
-  head.o(ink,u,2,1.4,hurt||i===9?.4:2.1);
+  if(cheer||hurt)head.l(ink,1.4,u-1.5,2,u,1,u+1.5,2);
+  else{
+   head.o(white,u,2,2.2,blink?.2:2.65);
+   head.o(ink,u+.55,2,1.55,blink?.45:2.25);
+   if(!blink)head.o(ice,u+1,1,.6)
+  }
   head.l(ink,1.1,u-2,-1,u+1,u===1?0:-2);
   head.l(0xef785b,1.5,u-1,5,u+1,5);
  }
- head.l(ink,1,3,6,5,7,7,6);
+ if(cheer||hit){
+  head.b(ink,1,5,8,5,6,9,3,9);head.l(white,1.3,2,5,7,5);
+  head.l(hot,1,4,8,6,8)
+ }else head.l(ink,1,3,6,5,7,7,6);
  head.b(red,-12,-4,-11,-11,-6,-15,3,-16,9,-12,11,-4);
  head.p(hot,-9,-10,-5,-14,2,-15,8,-11);
- head.o(white,-2-s,-17,4,3.8,true);
+ for(let j=-2;j<=2;j++)head.l(low,1,j*3,-9,j*2-1,-14+Math.abs(j));
+ const pom=layer(H[0]-2-s*2-(boost?5:0),H[1]-18+c*.75);
+ pom.o(white,0,0,4.5,4,true);pom.l(ice,1.5,-3,1,0,3,3,1);
+ pom.o(red,0,0,2);
  head.b(low,-12,-9,9,-10,12,-7,12,-4,-12,-3);
  head.l(white,2,-11,-6,10,-7);
- // Pivot the taped stick through the puck on release.
- const swing=A==='orb'||A==='side'||A==='jab',stick=layer(a,h,swing?min(1.35,max(-.85,(i-3)*.48)):run?.42:.15);
- const shaft=[-6,-17,8,23,20,24,23,21];
- stick.l(ink,5,...shaft);stick.l(0xc58754,2.5,...shaft);
- stick.l(navy,4,8,23,20,24,23,21);
- for(let j=11;j<21;j+=4)stick.l(white,1.4,j,22,j-1,25);
- stick.l(ice,1,-5,-16,7,20);
+ head.b(white,1,-10,8,-10,8,-4,1,-4);
+ head.l(red,1.25,3,-8,6,-8,4,-6,6,-6);
+ // Contact sweeps forward, then the blade follows through above shoulder height.
+ const swing=[.3,.72,1.36,1.94,.12,-.58,-1.06,-1.34,-1.08,-.55,-.14,.12],
+  theta=cheer?-1.88+s*.18:shot?swing[i]??0:guard?-.3:drive?.86:run?.15+c*.23:A==='up'?-2*force:.12,
+  stick=layer(a,h,theta),shaft=[-7,-18,9,22,20,22,24,19];
+ stick.l(ink,5,...shaft);stick.l(0xca8056,2.7,...shaft);
+ stick.l(navy,4,9,22,20,22,24,19);
+ for(let j=11;j<21;j+=3)stick.l(white,1.2,j,21,j-1,23);
+ stick.l(ice,1,-6,-17,9,20);stick.l(red,3,-7,-18,-5,-13);
+ if(shot&&hit){
+  stick.l(ice,1.6,2,30,10,27,20,25,26,19);
+  stick.l(white,1,14,29,23,25,27,21)
+ }
  sleeve(1,a,h);
- return kit.finish([...T(H),turn+lean*.017],ink,1,hot,.5)
+ return kit.finish([...T(H),turn+tilt],ink,1,hot,.5)
 }
 
-// Orbiting star mage, powered exosuit and glacial swordsman.
-function awakenedArt(pal,A,i){
- const mage=pal===7,mech=pal===9,kit=pixelKit(),ink=0x0a0b20,white=0xfffcf4,
-  [dark,mid,lit,edge]=mage?[0x331658,0x823ec2,0xe286ff,0xffcf65]:
-   mech?[0x103737,0x137862,0x39ffbb,0xedff72]:[0x182954,0x275aac,0x56dfff,0xdffaff],
-  ph=i*TAU/12,s=Math.sin(ph),c=Math.cos(ph),run=A==='run',hurt=A==='hurt'||A==='flinch',
-  turn=A==='spin'?i*TAU/16:hurt?-.46:0,float=mage?5+s*2:0,
-  T=([x,y])=>[48+x*Math.cos(turn)-(y+32)*Math.sin(turn),50-float+x*Math.sin(turn)+(y+32)*Math.cos(turn)],
-  {layer}=jointArt(kit,T,1,ink),{l,b,p,o}=layer(),
-  idle=mage?[20,-35+3*s,-15,-31-s,6,-4,-7,-10,-2,s]:mech?[16,-26+s,-17,-26-s,12,-3,-12,-3,2,s]:[14,-23,-13,-32+s,10,-3,-12,-3,5,s*1.5],
-  blend=(a,b,u)=>a.map((v,j)=>v+(b[j]-v)*u);
- let v=POSE[A]||idle;
- if(run)v=[15*s,-31+5*c,-15*s,-31-5*c,-16*s,-3-max(0,c)*12,16*s,-3-max(0,-c)*12,mech?6:10,Math.abs(s)*3];
- if(A==='jmp')v=blend(POSE.jump,POSE.fall,i/7);
- if(A==='point')v=POSE.vPoint||idle;
- if(Array.isArray(v[0]))v=i<4?blend(idle,v[0],(i+1)/4):i<8?blend(v[0],v[1],[.85,1.07,1,1][i-4]):blend(v[1],idle,(i-7)/4);
- const [a,h,d,e,u,r,w,z,q,j]=v,X=q*.68,Y=-36+j,H=layer(q,-51+j,q*.018),B=layer(X,Y,q*.019);
- function gem(g,x,y,R){
-  g.b(lit,x,y-R,x+R*.72,y,x,y+R,x-R*.72,y);
-  g.p(white,x,y-R,x,y+R*.4,x-R*.6,y)
+// Nova's astrolabe, veil and casting hands move on separate arcs.
+// Only A and i drive the art so each pose remains safe to cache.
+function novaArt(A,i){
+ const kit=pixelKit(),ink=0x0a0b20,deep=0x1b103b,plum=0x331658,violet=0x823ec2,
+  lilac=0xe286ff,gold=0xffcf65,cream=0xfffcf4,rose=0xff799d,
+  {sin,cos,PI}=Math,ph=i*TAU/(A==='spin'?16:12),s=sin(ph),c=cos(ph),
+  hurt=A==='hurt'||A==='flinch',victory=A==='vWide',flying=A==='run'||A==='dash',
+  spin=A==='spin',idle=[19,-33+2*s,-16,-26-2*s,0,0],
+  // Front hand, rear hand, torso tilt and lift. Pull back before each release.
+  keys={
+   jab:[[6,-29,-17,-30,-4,-1],[31,-30,-12,-24,5,0]],
+   side:[[-9,-35,-18,-38,-7,-2],[33,-26,-21,-43,9,0]],
+   orb:[[7,-31,17,-33,-4,-2],[28,-31,16,-19,5,1]],
+   up:[[12,-15,-11,-20,5,-6],[16,-60,-20,-24,-3,4]],
+   down:[[17,-51,-17,-51,-3,1],[23,-10,-23,-10,4,-7]],
+   quake:[[10,-59,-10,-59,-2,3],[19,-14,-18,-14,6,-6]],
+   dash:[[-12,-20,-16,-32,-5,-3],[31,-38,-23,-26,12,1]],
+   spike:[[12,-55,-19,-36,-4,2],[9,-6,-23,-46,7,-3]]
+  },pair=keys[A],mix=(a,b,k)=>a.map((v,j)=>v+(b[j]-v)*k);
+ let pose=idle;
+ if(pair)pose=i<4?mix(idle,pair[0],((i+1)/4)**2):i<8?mix(pair[0],pair[1],[.88,1.06,1,.98][i-4]):mix(pair[1],idle,(1-cos((i-7)*PI/4))/2);
+ if(A==='run')pose=[14,-26+s*3,-24,-34+c*4,10,2];
+ if(A==='guard')pose=[17,-44,17,-28,-4,-4];
+ if(A==='jmp')pose=mix([9,-42,-17,-20,4,0],[24,-31,-22,-34,-4,2],i/7);
+ if(spin)pose=[23,-44,-23,-19,0,1];
+ if(hurt)pose=[6,-22,-24,-44,-8+s*2,-3];
+ if(A==='point'||A==='glanceF')pose=[28,-40,-8,-25,2,0];
+ if(A==='teeter')pose=[20,-44+7*s,-22,-33-7*s,s*6,0];
+ if(victory)pose=[27,-49+s*5,-27,-49+s*5,0,4];
+ const [a,h,d,e,lean,rise]=pose,angle=spin?ph:0,
+  lift=5+rise+(pair?0:s*2),T=([x,y])=>[48+x*cos(angle)-(32+y)*sin(angle),50-lift+x*sin(angle)+(32+y)*cos(angle)],
+  {layer}=jointArt(kit,T,1,ink),world=layer(),B=layer(lean*.62,-35,lean*.022),
+  tilt=lean*.023+(hurt?-.24:victory?-.11:.045*c),H=layer(lean,-50,tilt),
+  pulse=pair&&i>=4&&i<=7?(8-i)/4:0;
+ function star(g,x,y,r,col){
+  const u=r*.24;
+  g.p(col,x,y-r,x+u,y-u,x+r*.84,y,x+u,y+u,x,y+r,x-u,y+u,x-r*.84,y,x-u,y-u);
+  if(r>3)g.o(cream,x,y,u,u*1.4)
  }
- if(mage){
-  for(let n=0;n<8;n++){
-   const t=n*TAU/8+ph/4;
-   gem(H,Math.cos(t)*19,Math.sin(t)*17,n%2?2:3.5)
+ function orbit(g,x,y,rx,ry,rot,start,end,col,width){
+  const path=[];
+  for(let n=0;n<=22;n++){
+   const q=start+(end-start)*n/22,X=rx*cos(q),Y=ry*sin(q);
+   path.push(x+X*cos(rot)-Y*sin(rot),y+Y*cos(rot)+X*sin(rot))
   }
-  B.b(dark,-9,-4,-25,25+s*4,-8,21,-3,30,9,19,18,23,7,-6);
-  B.l(edge,1,-9,0,-21,21,-8,18,-3,26,9,15)
- }else if(mech){
-  for(const k of [-1,1]){
-   B.b(dark,k*7,7,k*22,-18,k*22,5,k*14,14);
-   B.l(lit,2,k*12,4,k*20,-11,k*19,1);
-   if(run||A==='spin'||A==='dash')B.p(edge,k*16,9,k*19,8,k*17,22+5*c)
+  g.l(col,width,...path)
+ }
+ // Gold astrolabe behind the cowl, with a travelling north star.
+ const R=18+3*pulse+(victory?3:0);
+ orbit(H,0,0,R,R,0,0,TAU,gold,1);
+ for(let n=0;n<6;n++){
+  const q=n*TAU/6+ph/3;
+  orbit(H,0,0,R+2,R+2,0,q,q+.56,lilac,1);
+  star(H,R*cos(q),R*sin(q),n%2?2:3,gold)
+ }
+ // A split star-chart cloak streaming behind the hips.
+ for(const k of [-1,1]){
+  const x=k*17+(flying?-19:3*s)+3*sin(ph+k),y=30+k*c*3-(flying?10:0);
+  B.b(deep,k*6,-5,x*.7,11,x,y,x-k*8,y-5,x-k*10,y+2,0,15);
+  B.p(plum,k*6,-4,x*.7,12,x-k*2,y-3,x-k*8,y-8,0,12);
+  B.l(violet,2,k*7,1,x*.7,12,x-k*1.5,y-3);
+  B.l(gold,1,x,y,x-k*8,y-5,x-k*10,y+1);
+  const points=[k*5,5,x*.64,13,x-k*5,y-8];
+  B.l(lilac,.65,...points);
+  for(let j=0;j<6;j+=2)B.o(cream,points[j],points[j+1],.95)
+ }
+ for(const k of [-1,1]){
+  const x=k*5-(flying?9:0),y=-2-(k<0?5+3*s:0)-(A==='jmp'?6:0);
+  world.l(ink,6,k*4,-18,x,y-3);world.l(violet,3,k*4,-18,x,y-3);
+  world.b(plum,x-3,y-8,x+2,y-8,x+3,y-4,x+7,y-1,x+2,y,x-3,y-1);
+  world.l(gold,1.5,x-2,y-6,x+2,y-5,x+5,y-2)
+ }
+ function arm(k,x,y){
+  const X=lean*.62+7*k,Y=-36,elbow=[(X+x)*.5+k*3,(Y+y)*.5+6];
+  world.l(ink,8,X,Y,...elbow,x,y);world.l(plum,6,X,Y,...elbow,x,y);
+  world.l(violet,3,X,Y-1,...elbow,x,y-1);
+  const dir=Math.atan2(y-elbow[1],x-elbow[0]),G=layer(x,y,dir);
+  G.b(violet,-10,-3,-3,-6,-2,6,-10,4);
+  G.l(gold,1.5,-4,-5,-3,5);G.o(ink,0,0,3.6,3.5);
+  G.l(lilac,1.3,0,-2,3,-2,5,-4);G.l(cream,1,1,1,4,1,6,-1);
+  if(hurt||A==='guard')return;
+  const radius=(k<0&&!victory?2.6:5)+pulse*3+(victory?1:0),
+   X1=x+(pair?3*k:0),Y1=y+(A==='down'||A==='quake'||A==='spike'?6:-7);
+  world.o(plum,X1,Y1,radius,radius,true);
+  world.o(violet,X1-1,Y1-1,radius*.68);
+  orbit(world,X1,Y1,radius*1.54,radius*.42,ph*.5+k*.4,0,TAU,gold,1);
+  star(world,X1,Y1,radius*.86,cream)
+ }
+ arm(-1,d,e);
+ B.b(plum,-10,-5,10,-5,6,9,10,21,0,26,-10,21,-6,9);
+ B.p(violet,-8,-4,7,-3,4,10,7,20,0,23,-5,20,-3,7);
+ B.p(deep,-5,-3,6,-2,2,10,1,22,-3,12);
+ B.l(lilac,1,-9,20,0,25,9,20);B.l(gold,2,-6,10,1,12,6,10);
+ B.b(violet,-15,-10,-2,-4,14,-10,9,-2,1,6,-10,-1);
+ B.l(gold,1.5,-13,-7,1,5,12,-7);star(B,1,3,5,cream);
+ // Asymmetric hood with a comet tail, a dark face and two golden eyes.
+ H.b(plum,-10,7,-15,-5,-21,-9,-9,-10,-2,-16,8,-12,13,-4,10,8,1,12);
+ H.p(violet,-11,1,-14,-6,-18,-8,-8,-9,-2,-15,6,-11,11,-5,-3,-5);
+ H.l(lilac,1.3,-14,-8,-8,-8,-2,-14,5,-11);
+ H.b(ink,-8,1,-2,-6,7,-7,12,-2,10,6,4,10,-5,7);
+ H.l(gold,1.4,-10,1,-3,-7,7,-8,12,-3);
+ H.p(deep,-6,5,3,7,10,4,5,9);
+ for(const X of [0,8]){
+  const shut=hurt||A==='idle'&&i===10;
+  if(shut)H.l(lilac,1.3,X-2,1,X,0,X+2,1);
+  else{
+   H.o(gold,X,1,1.7,victory?3.5:2.6);H.o(cream,X,0,1,1.6);
+   if(pair)H.l(violet,1.6,X-2,-2,X+1,-1)
   }
- }else{
-  for(let n=0;n<3;n++){
-   const t=ph+n*2;
-   B.b(mid,-4,-9,-24,-8+n*5,-41,Math.sin(t)*6+n*7-13,-23,n*6,0,0);
-   B.l(lit,1,-6,-5,-22,n*6-4,-38,Math.sin(t)*6+n*7-13)
+ }
+ star(H,1,-9,4,gold);H.l(gold,1,-10,1,-11,8+s);star(H,-11,9+s,3,lilac);
+ arm(1,a,h);
+ if(A==='guard')orbit(world,21,-36,6,22,.03,0,TAU,gold,2);
+ if(victory){
+  orbit(world,0,-23,33,7,-.13,0,TAU,lilac,1.2);
+  star(world,33*c,-23+7*s-4*c,5,gold)
+ }
+ return kit.finish([...H.at(0,0),angle+tilt],ink,1,lilac,.5)
+}
+
+// Awakened Eww. A braced, heavy frame with independently venting back turbines.
+function armorArt(A,i){
+ const kit=pixelKit(),ink=0x090d1b,coal=0x182330,plate=0x344655,steel=0x77909c,
+  dark=0x103737,jade=0x137862,mint=0x39ffbb,lime=0xedff72,white=0xecfff7,
+  ph=TAU*i/12,s=Math.sin(ph),c=Math.cos(ph),run=A==='run',guard=A==='guard',
+  spin=A==='spin',hurt=A==='hurt',flex=A==='vFlex',jump=A==='jmp',
+  mix=(a,b,k)=>a.map((x,j)=>x+(b[j]-x)*k),cl=x=>max(0,min(1,x)),
+  // wrists, heels, lean, compression and front knuckle tilt
+  idle=[19,-29+2*s,-17,-23+c,11,-3,-13,-3,1+c,1.5*s,-.35],
+  drives={
+   jab:[[9,-26,-18,-29,11,-3,-13,-3,-3,3,-.5],[35,-34,-13,-29,14,-3,-12,-4,7,1,-.12]],
+   side:[[-9,-31,18,-26,11,-3,-13,-3,-8,5,-.7],[36,-25,-18,-20,15,-3,-17,-4,12,4,.12]],
+   up:[[12,-13,-20,-18,12,-3,-12,-3,-3,9,.45],[19,-67,-18,-20,9,-5,-14,-9,5,-4,-1.54]],
+   down:[[16,-59,-17,-60,12,-3,-12,-3,-2,-4,-1],[25,-8,-20,-9,14,-3,-14,-3,6,10,1.29]],
+   orb:[[2,-27,-16,-23,15,-3,-15,-3,-5,3,-.48],[32,-34,24,-18,16,-3,-14,-3,5,2,0]],
+   dash:[[12,-23,-17,-15,11,-3,-14,-3,-5,9,-.7],[36,-29,-20,-17,13,-9,-21,-6,12,5,-.1]],
+   quake:[[28,-45,-26,-45,13,-3,-13,-3,0,-4,-.5],[10,-13,-9,-14,16,-3,-16,-3,3,9,.7]],
+   spike:[[17,-54,-16,-51,14,-11,-8,-14,-2,-1,-1],[18,-5,-16,-35,10,-7,-14,-10,8,6,1.48]]
+  };
+ let v=idle,tilt=0,headTilt=0,thrust=0;
+ const move=drives[A]||(A==='beam'?drives.orb:null);
+ if(move){
+  const [wind,extend]=move;
+  v=i<4?mix(idle,wind,[.16,.52,.91,1][i]):i<8?mix(wind,extend,[.86,1.02,1,.97][i-4]):mix(extend,idle,[.19,.58,.88,1][i-8]);
+  thrust=[0,.08,.15,.4,1,1,.76,.5,.27,.15,0,0][i]||0;
+  headTilt=-.11*thrust
+ }else if(run){
+  v=[s*20,-31+c*6,-s*20,-30-c*5,-s*17,-3-max(c,0)*12,s*17,-3-max(-c,0)*12,10,4*Math.abs(s),-.45];
+  thrust=.4+.36*Math.abs(s)
+ }else if(jump){
+  v=mix([21,-47,-16,-22,10,-17,-13,-7,6,2,-1],[24,-32,-21,-34,14,-6,-12,-14,-3,1,.22],i/7);
+  thrust=cl(1-i/5)
+ }else if(guard)v=[16,-41,17,-23,12,-3,-12,-3,0,6,-1.45];
+ else if(hurt||spin){
+  v=hurt?[20,-41,-19,-38,14,-8,-9,-10,-6,2,-.7]:[26,-34,-19,-24,11,-16,-9,-13,2,4,0];
+  tilt=TAU*i/(hurt?-8:16);thrust=spin?.8:0
+ }else if(A==='flinch')v=mix([16,-23,-22,-28,12,-3,-12,-3,-10,5,.48],idle,i/4);
+ else if(flex||A==='vSky'||A==='vWide'){
+  v=[26,-50+s*4,-26,-50+s*4,14,-3,-14,-3,0,-2+c,-1.62];headTilt=-.19;thrust=.6+.3*c
+ }else if(A==='point'||A==='annoyed'){
+  const p=A==='point'?cl(i/4)*cl((23-i)/5):.66+.2*s;
+  v=mix(idle,[29,-39,-12,-20,11,-3,-13,-3,5,1,0],p);headTilt=s*.12
+ }else if(A==='teeter')v=[24,-39+s*8,-25,-43-s*7,10,-3,-10,-10,3+5*s,3,-1];
+ const [a,h,d,e,u,r,w,z,q,j,bend]=v,
+  T=([x,y])=>[48+x*Math.cos(tilt)-(y+34)*Math.sin(tilt),48+x*Math.sin(tilt)+(y+34)*Math.cos(tilt)],
+  {layer,bone}=jointArt(kit,T,1,ink),{l,b,o}=layer(),
+  X=q*.75,Y=-37+j,B=layer(X,Y,q*.026),helmet=q*.014+headTilt,H=layer(q,-53+j,helmet);
+ // Vector jets swing back during the dash and fan outward during the salute.
+ for(const k of [-1,1]){
+  const J=layer(X+k*15,Y-3,k*(.26+thrust*.22)+(run||A==='dash'?.68:0),k,1);
+  J.b(coal,-5,9,-6,-7,1,-12,7,-18,5,6,2,10);
+  J.p(jade,-3,-6,5,-15,4,-5,-1,2);
+  J.l(mint,1.4,-3,-4,6,-16);J.l(steel,1,0,3,4,-2);
+  for(let n=0;n<3;n++)J.l(n===1?mint:steel,1.2,-4,2+n*2,3,2+n*2);
+  if(thrust){
+   const L=9+thrust*(12+5*Math.sin(ph*3+k));
+   J.p(jade,-4,9,3,9,1,L+5,-1,L,-3,L+2);J.p(mint,-3,9,2,9,-1,L);
+   J.p(white,-2,9,1,9,-1,9+thrust*7)
   }
  }
  function leg(k,x,y){
-  const knee=[(x+X)*.5+4,(y-21+j)*.5],pts=[k*4,-20+j,...knee,x,y-3];
-  l(ink,mech?12:8,...pts);l(dark,mech?10:6,...pts);
-  l(mid,mech?7:4,...knee,x,y-3);l(lit,1.5,...knee,x+2,y-3);
-  b(dark,x-4,y-5,x+3,y-6,x+8,y,x+7,y+2,x-4,y+2);l(edge,1,x-3,y+1,x+6,y+1)
+  const knee=[(X+x)*.5+5+3*k,(y-22+j)*.5-1],foot=[x,y-3],
+   shin=bone(knee,foot),D=shin.d,boot=layer(x,y,(jump||spin)?k*.41:0);
+  l(ink,11,X*.5+4*k,Y+16,...knee,...foot);
+  l(plate,8,X*.5+4*k,Y+16,...knee);
+  shin.b(dark,0,-5,D,-4,D,5,2,6);
+  shin.p(jade,1,-4,D,-3,D,-1,2,2);shin.l(mint,1,2,-3,D,-2);
+  o(coal,...knee,5,5,true);o(steel,...knee,3);o(dark,...knee,2);o(lime,...knee,1);
+  boot.b(coal,-6,-5,3,-6,6,-3,10,-2,10,2,-6,2);
+  boot.p(plate,-4,-4,2,-5,7,-2,-4,-1);boot.l(steel,1,4,-4,9,-2);
+  boot.l(mint,1.3,-5,1,8,1)
  }
  function arm(k,x,y){
-  const pts=[X+k*7,Y+1,(X+x)*.5+k*4,(Y+y)*.5+5,x,y];
-  l(ink,9,...pts);l(mid,6,...pts);l(lit,1,...pts);
-  const G=layer(x,y,A==='up'?-1.2:A==='down'?.6:-.2);
-  if(mech){
-   G.b(dark,-8,-7,6,-8,10,-3,10,5,5,9,-7,7);
-   G.p(mid,-7,-5,5,-7,7,-3,5,5,-5,4);G.l(lit,2,-5,-5,4,-5,6,-2);
-   for(let n=-3;n<=5;n+=4)G.l(edge,2,6,n,9,n)
-  }else if(mage){
-   G.o(dark,0,0,4,4,true);gem(G,2,-9,5+s);
-   G.l(edge,1,-6,-9,2,-6,10,-10)
-  }else{
-   const length=k>0?27:15;
-   const blade=layer(x,y,k<0?2.9:A==='up'?-.42:A==='side'?1.28:-.52+s*.18);
-   blade.b(mid,-4,-5,0,-length,4,-8,2,-3);blade.p(edge,0,-length,3,-8,0,-4);
-   blade.l(lit,2,-6,-3,6,-3);G.o(dark,0,0,4,4,true)
+  const shoulder=[X+k*11,Y],elbow=[(shoulder[0]+x)*.5+4*k,(Y+y)*.5+(flex?13:6)],
+   arm=[...shoulder,...elbow,x,y],p=bone(elbow,[x,y]),D=p.d,
+   fist=layer(x,y,k===1?bend:flex?1.62:.28,k,1);
+  l(ink,10,...arm);l(plate,7,...arm);l(steel,1.6,...arm);
+  o(ink,...elbow,5);o(jade,...elbow,3);o(mint,...elbow,1.6);
+  p.b(coal,0,-4,D,-7,D,7,0,4);p.l(mint,1,1,-2,D,0);
+  const cap=layer(...shoulder,k*.14,k,1);
+  cap.b(dark,-4,-6,6,-9,11,-4,10,4,2,7,-4,3);
+  cap.p(jade,-3,-5,6,-8,10,-4,0,1);cap.l(mint,1.4,-2,-5,6,-8,9,-5);
+  cap.l(steel,1,4,3,8,1);
+  fist.b(coal,-9,-6,-4,-9,6,-8,10,-4,10,5,6,9,-6,8,-9,4);
+  fist.p(jade,-7,-5,-3,-8,6,-7,3,5,-6,6);
+  fist.l(mint,1.4,-7,-5,-3,-8,5,-7);
+  for(let n=-4;n<=5;n+=4){
+   fist.b(plate,4,n-2,9,n-2,10,n+1,4,n+1);
+   fist.l(thrust>.4?white:lime,1.5,7,n-1,9,n-1)
   }
+  fist.b(dark,-7,-1,-3,-5,2,-3,2,3,-3,5,-7,2);
+  fist.l(mint,1.5,-4,-2,-1,0,-4,2);
+  if(A==='point'&&k===1&&i>=4&&i<19)fist.l(mint,2,8,-4,16,-4)
  }
  leg(-1,w,z);leg(1,u,r);arm(-1,d,e);
- const width=mech?15:9;
- B.b(dark,-width,-4,0,-8,width,-4,8,14,10,19,-10,19,-8,12);
- B.p(mid,-width,-4,0,-6,width,-4,6,8,0,12,-7,6);
- B.l(lit,2,-width,-3,0,3,width,-3);B.l(edge,2,-8,14,8,14);gem(B,0,4,5);
- if(mage){
-  H.o(ink,0,0,11,12,true);H.b(mid,-14,4,-10,-9,1,-17,12,-7,13,3,6,-4,-3,-3,-10,8);
-  H.l(edge,1.5,-12,-2,1,-12,11,-4);gem(H,2,-9,4);
-  H.l(white,2,-3,1,1,3);H.l(white,2,6,3,9,1)
- }else if(mech){
-  H.b(dark,-12,-7,-6,-13,7,-12,13,-5,12,6,6,11,-7,9,-12,2);
-  H.p(mid,-11,-7,-5,-12,7,-11,11,-6,-1,-4);
-  H.b(ink,-7,-3,13,-5,12,2,1,5,-7,1);
-  H.l(lit,2,-5,-1,2,2,12,-2);H.o(edge,-10,0,3,4,true);
-  H.l(white,1,0,7,7,7);H.l(lit,2,-9,-9,-12,-17,-4,-11)
- }else{
-  H.b(dark,-12,-4,-9,-11,8,-9,12,0,9,9,-7,10);
-  for(let n=-2;n<=2;n++)gem(H,n*5,-8,10-Math.abs(n)*2);
-  H.l(white,2,-4,0,2,2);H.l(lit,2,6,2,10,0);
-  H.b(mid,-13,2,2,5,11,3,9,11,-9,12);H.l(edge,1,-9,5,4,8,10,6)
- }
+ B.b(coal,-13,-6,12,-6,14,3,8,13,10,19,0,22,-11,18,-9,10,-15,1);
+ for(let n=0;n<3;n++)B.l(n===2?jade:plate,2,-8,10+n*4,0,13+n*4,8,10+n*4);
+ B.b(dark,-14,-5,0,-2,14,-5,10,6,0,12,-11,6);
+ B.p(jade,-13,-4,0,0,12,-4,8,2,0,7,-9,2);
+ B.l(mint,1.6,-12,-3,0,3,11,-3);
+ B.b(ink,-5,1,4,1,6,6,0,11,-5,7);
+ for(let v=0;v<3;v++)B.l(v===1?white:mint,1.25,-2,3+2*v,2-v%2,3+2*v);
+ B.l(mint,1,-2,3,-2,7);
+ H.b(coal,-12,-6,-7,-12,6,-12,12,-7,13,3,9,10,0,12,-9,8,-13,1);
+ H.p(plate,-11,-6,-6,-11,6,-11,11,-7,-3,-4);
+ H.l(steel,1.4,-9,-7,-6,-10,3,-10);
+ H.b(jade,-10,-5,-16,-15,-6,-10,-2,-4);H.l(mint,1,-15,-14,-8,-8);
+ H.b(ink,-7,-4,13,-6,12,2,3,6,-7,2);
+ H.l(hurt?0xff4b69:mint,3,-5,-1,3,2,11,-3);
+ H.l(white,1,-4,-2,3,1,10,-4);
+ H.o(dark,-10,0,4,5,true);H.o(mint,-10,0,2);H.o(ink,-10,0,1);
+ H.p(jade,-5,4,3,7,11,3,8,9,2,10);H.l(steel,1,1,9,7,8);
  arm(1,a,h);
- return kit.finish([...H.at(0,0),turn+q*.018],ink,1,lit,.5)
+ return kit.finish([...H.at(0,0),tilt+helmet],ink,1,mint,.5)
 }
+
+// Polar Rift • an ice duelist on bladed boots, with a split aurora mantle.
+function polarArt(A,i){
+ const kit=pixelKit(),ink=0x080e26,deep=0x101839,navy=0x182954,blue=0x275aac,
+  ice=0x56dfff,snow=0xdffaff,light=0xffffff,purple=0x8478ff,
+  ph=i*TAU/12,s=Math.sin(ph),c=Math.cos(ph),run=A==='run',spin=A==='spin',
+  hurt=A==='hurt'||A==='flinch',guard=A==='guard',bow=A==='vPoint'||A==='point',
+  blend=(a,b,u)=>a.map((v,j)=>v+(b[j]-v)*u),
+  idle=[14,-25+s,-16,-29-s,12,-3,-12,-3,3,1+s],
+  angle=spin?i*TAU/16:A==='hurt'?-i*TAU/8:0,
+  T=([x,y])=>[48+x*Math.cos(angle)-(y+32)*Math.sin(angle),50+x*Math.sin(angle)+(y+32)*Math.cos(angle)],
+  {layer}=jointArt(kit,T,1,ink),root=layer();
+ let v=POSE[A]||idle;
+ if(run)v=[13-10*s,-26-8*c,-17+12*s,-29+5*c,6+10*s,-3-6*max(c,0),-10-10*s,-3-6*max(-c,0),11+2*c,5+2*s*s];
+ if(A==='jmp')v=blend(POSE.jump,POSE.fall,i/7);
+ if(spin)v=[18,-38,-18,-24,9,-7,-9,-14,1,1];
+ if(guard)v=[12,-36,10,-21,13,-3,-12,-3,4,7];
+ if(bow)v=[23,-36+s,-17,-20,10,-3,-14,-3,1,s];
+ if(A==='annoyed')v=[10,-47+s,-12,-25,9,-3,-11,-3,-3,2];
+ if(A==='teeter')v=[15,-31+9*c,-19,-34-8*c,6,-4,-9,-9,6*s,1];
+ if(A==='orb')v=[[4,-43,8,-31,9,-3,-10,-3,-5,4],[25,-36,-18,-15,14,-3,-14,-3,7,3]];
+ if(A==='quake')v=[[0,-59,-4,-57,9,-3,-11,-3,-3,-3],[17,-11,-15,-13,17,-3,-17,-3,6,12]];
+ if(Array.isArray(v[0]))v=i<4?blend(idle,v[0],[.22,.58,.89,1][i]):i<8?blend(v[0],v[1],[.74,1.05,1,.98][i-4]):blend(v[1],idle,[.1,.4,.82,1][i-8]??1);
+ const [a,h,d,e,u,r,w,z,q,j]=v,X=q*.63,Y=-36+j,B=layer(X,Y,q*.022),H=layer(q,-51+j,q*.025);
+ // Taper each ribbon along its own delayed wave.
+ for(let k=0;k<3;k++){
+  const strip=[],width=[],seam=[];
+  for(let n=0;n<9;n++){
+   const t=n/8,x=X-4-(run?46:33+k*3)*t,y=Y-5+(run?k*6-10:11+k*9)*t+Math.sin(ph-n*.68+k*2)*t*5;
+   strip.push(x,y);width.unshift(x,y+7*(1-t));seam.push(x,y+1)
+  }
+  root.b([blue,navy,deep][k],...strip,...width);root.l([snow,ice,purple][k],1,...seam)
+ }
+ function boot(side,x,y){
+  const knee=[(X+x)*.5+5,(Y+16+y)*.5],leg=[X+4*side,Y+16,...knee,x,y-3];
+  root.l(ink,9,...leg);root.l(navy,7,...leg);root.l(blue,2,...leg);
+  const L=layer(x,y,y<-5?side*.32:0);
+  L.b(deep,-5,-12,4,-9,4,-4,9,0,-5,0);L.p(blue,-4,-11,3,-8,1,-4);
+  L.l(ice,1,-4,-8,3,-6);L.l(snow,1.5,-6,2,6,2,10,0)
+ }
+ function sword(side,x,y){
+  const arm=[X+side*6,Y+1,(X+x)*.5+side*5,(Y+y)*.5+6,x,y];
+  root.l(ink,9,...arm);root.l(blue,7,...arm);root.l(navy,4,...arm);
+  root.l(ice,1.4,arm[2],arm[3],x,y);
+  const arc=guard?side*.83:bow?(side>0?1.54:-2.4):run?-1.87+side*.33:
+   A==='quake'?side*(i<4?.2:2.27):A==='up'?.1:side<0?-1.86+s*.14:
+   A==='side'||A==='jab'||A==='dash'?min(2.4,-.58+i*.42):.69+c*.08;
+  const L=layer(x,y,arc),len=side>0?25:18;
+  L.b(blue,-3,-4,-4,-15,1,-len,3,-12,2,-4);
+  L.p(ice,-3,-6,-3,-14,1,-len,0,-9);L.l(light,.9,1,-len,2,-12,1,-6);
+  L.l(ink,3,-6,-5,0,-3,6,-5);L.l(snow,1,-6,-6,0,-4,6,-6);
+  L.o(deep,0,0,4,4,true);L.l(ice,1,-2,-1,1,1,3,-1)
+ }
+ boot(-1,w,z);boot(1,u,r);sword(-1,d,e);
+ B.b(deep,-11,-6,10,-6,6,11,13,25,2,19,-5,27,-16,22,-7,10);
+ for(let n=0;n<3;n++){
+  const y=n*4;
+  B.b(blue,-9+n,y-4,0,y,9-n,y-4,6,y+1,0,y+5,-7,y+1);
+  B.l(n===0?snow:ice,1,-8+n,y-3,0,y+1,7-n,y-3)
+ }
+ B.l(purple,2,-7,13,7,12);B.p(ice,-5,15,0,16,-6,24);
+ B.b(navy,-6,-4,-17,-13,-14,1,-9,6);B.p(ice,-15,-10,-12,0,-7,-3);
+ // Swept crystal crown, inset visor and folded face wrap.
+ H.b(navy,-13,-4,-7,-12,6,-11,12,-5,11,5,6,10,-9,8);
+ for(let k=0;k<5;k++){
+  const x=-11+k*5,y=-14-(k%3)*3;
+  H.b(blue,x-2,-3,x-6,y,x+4,-8,x+3,-3);
+  H.p(ice,x-5,y+2,x+3,-8,x,-6);H.l(snow,.9,x-5,y+2,x,-5)
+ }
+ H.b(ink,-9,-2,2,0,12,-3,10,4,-6,5);
+ if(!hurt&&i!==10){H.l(light,1.7,-5,0,1,2);H.l(ice,1.7,6,2,10,0)}
+ H.b(blue,-13,1,2,5,11,2,9,9,-7,12,-13,8);
+ H.l(snow,1,-12,2,3,6,10,3);H.l(ice,1,-9,7,-2,9,6,7);
+ H.o(purple,-10,2,3,3,true);H.o(snow,-10,1,1);
+ sword(1,a,h);
+ return kit.finish([...H.at(0,0),angle+q*.025],ink,1,ice,.5)
+}
+
 function evolvedArt(p,A,i){
  if(p===6||p===8)return racerArt(p===6,A,i);
- return awakenedArt(p,A,i)
+ if(p===7)return novaArt(A,i);
+ if(p===9)return armorArt(A,i);
+ return polarArt(A,i)
 }
 const cache={},sprite=(p,A,i)=>cache[p+A+":"+i]||(cache[p+A+":"+i]=p>=6?evolvedArt(p,A,i):p==5?ringGlow(A.startsWith('rx_')?texHit(A.slice(3),i):texArt(A,i)):rig(PAL[p],A,i));
 const mine=f=>f.ew&&/^(orb|dash|quake)$/.test(f.m);
@@ -5261,11 +5583,33 @@ function ewMove(f){const v=Math.abs(f.vx),now=frame,since=k=>now-(f[k]??-999);
  if(since('ranAt')<11)return['skid',since('ranAt')];
  if(since('koAt')<80)return['point',min(23,since('koAt')>>1)];
  return null}
+// First and last active poses, in simulation frames. Shared by sprite and trail timing.
+const castBeats=[
+ {orb:[12,17],dash:[6,22],quake:[18,28]},
+ {orb:[19,24],dash:[5,21],quake:[26,32]},
+ {orb:[12,17],dash:[6,22],quake:[18,28]},
+ {orb:[8,22],dash:[13,19],quake:[9,25]},
+ {orb:[20,23],dash:[5,19],quake:[14,30]}
+];
+const fastWell=[10,13],liftBeat=[3,19];
+function castTiming(f){
+ if(f.m==='rise')return liftBeat;
+ if(f.id===6&&f.m==='orb'&&f.recast)return fastWell;
+ return castBeats[f.id-5]?.[f.m]
+}
+const finisherPoses=[
+ ['dash','side','dash','orb','dash','side'],
+ ['orb','up','orb','vWide','up','quake'],
+ ['side','jab','side','up','orb','side'],
+ ['orb','jab','side','up','vFlex','quake'],
+ ['side','up','orb','side','spin','quake']
+];
 function anim(f){const m=f.m,t=f.t;
 if(f.specialEnd){
- const u=f.specialEnd.t;
- return [['dash','orb','side','down','up'][f.id-5],Math.floor(u%16*.75)]
+ const u=f.specialEnd.t,A=finisherPoses[f.id-5][min(5,u>>4)];
+ return [A,A==='spin'?u%16:Math.floor(u%16*.75)]
 }
+if(f.id>=5&&f.wind>0)return ['orb',min(3,(ULT_WIND-f.wind)>>2)];
 if(f.tx&&(f.stun>0||!m)){const r=txAnim(f);if(r)return r}
 if(f.ew&&!(zf&&zf.f==f)&&(f.stun>0||!m)){const r=ewMove(f);if(r)return r}
 if(f.stun<=0&&mine(f))return ewAnim(f);
@@ -5275,6 +5619,12 @@ if(f.stun>0)return f.stun>24?['hurt',(frame>>2)&7]:['flinch',3-min(3,f.stun>>2)]
 if(f.gap&&m=='air'){const[D,a,b]=M.air;return['air',t<a?t*4/a|0:t<=b?4+min(3,(t-a)>>1):8+min(3,(t-b)*4/(D-b)|0)]}
 if(f.ew&&m=='jab'){const n=f.str-1,[D,a,b]=STR[n];return[SNAME[n],n<4?(t<a?min(3,2+t):t<=b+2?4+min(3,t-a):8+min(3,(t-b-2)>>1)):(t<a?t*4/a|0:t<=b?4+min(3,(t-a)>>1):8+min(3,(t-b)*4/(D-b)|0))]}
 if(f.ew&&m=='air')return['flurry',t&15];
+const cast=f.id>=5&&castTiming(f);
+if(cast){
+ const [a,b]=cast,D=M[m][0],A=m==='rise'||(m==='dash'&&f.recast==='UPPERCUT')?'up':m;
+ const i=t<a?4*t/a:t<=b?4+4*(t-a)/(b-a+1):8+4*(t-b-1)/(D-b);
+ return [A,min(11,i|0)]
+}
 if(m=='air'||m=='rise')return['spin',t&15];
 if(m){const[D,a,b]=m=='orb'?[28,12,18]:M[m];return[m,t<a?min(3,Math.sqrt(t/a)*4|0):t<=b?4+min(3,t-a>>1):8+min(3,Math.sqrt(max(0,t-b)/(D-b))*4|0)]}
 if(f.guarding)return['guard',0];
@@ -5293,11 +5643,14 @@ const LINES=[
 ['Mate, rules are for hats.','Cheer up, it\u2019s only a hat!','Two hats enter...','You need a hat. Badly.','No hat? No respect.'],
 ['Delete me. Try.','Your shadow leaves first.','The hat will remain.','Only one of us is real.','Even gods fall in.'],
 ['Oh. You\u2019re still typing.','Dim your lights.','...Is that a hat?','Empty. Like your threats.','A mirror. How dull.']];
-const GESTURE=['point','glanceF','tip','twitch','aloof'],GRUMBLE=['That was a violation.','...Rude.','Oi! Watch the hat!','Again. Slower.','Hm. Annoying.'];
+const GESTURE=['point','glanceF','tip','twitch','aloof'],GRUMBLE=['That was a violation.','...Rude.','Oi! Watch the hat!','Again. Slower.','Hm. Annoying.',
+ 'Who moved the apex?','A wobble in my orbit.','Nice save. Once.','Recalibrating.','A crack in the ice.'];
+const ULT_QUOTES=['Eat my exhaust!','All paths lead to me.','Top shelf, bud!','Locking you in.','Hold still. Forever.'];
 const rival=f=>F[0]==f?F[1]:F[1]==f?F[0]:null;
 const calmIdle=f=>!f.m&&f.stun<=0&&f.ground&&Math.abs(f.vx)<=1.5&&!f.guarding&&f.stock>0&&!(f.aura>0);
 function habitOf(f){const o=rival(f),toO=o?Math.sign(o.x-f.x)||f.face:f.face,away=-toO,loop=(n)=>(frame/n|0)%12,fighting=mode=='play';
  if(intro&&fighting){const me=F[intro.t<80?0:1]==f,w=whoIs(f);
+  if(f.id>=5)return me?{A:'point',i:f.id===8?min(23,(intro.t%80)/3|0):loop(5),k:toO}:null;
   if(f.tx)return{A:'aloof',i:loop(8),k:away};
   return me?{A:GESTURE[w],i:w==0?min(23,(intro.t%80)/2|0):w==3?(frame>>2)&7:w==2?min(11,(intro.t%80)>>2):loop(5),k:toO}:null}
  if(!calmIdle(f))return null;
@@ -5321,20 +5674,55 @@ const _follow=follow;follow=f=>{_follow(f);if(stop)return;
  const tee=f.hb?.A=='teeter';if(tee&&!f.wasTee)sfx('teeter_wobble',f.x);f.wasTee=tee;
  f.idleT=calmIdle(f)&&!intro?(f.idleT||0)+1:intro?40:0;
  if(f.talkT>0)f.talkT--;
- if(f.madT>0){f.madT--;if(f.madT==84&&f.stun<=0)speak(f,GRUMBLE[whoIs(f)],70),sfx(WHO[whoIs(f)]+'_annoyed',f.x)}};
+ if(f.madT>0){f.madT--;if(f.madT==84&&f.stun<=0)speak(f,GRUMBLE[f.id],70),sfx(WHO[whoIs(f)]+'_annoyed',f.x)}};
+// Each pair has an opener and a reply for either starting side.
+const DUELS={
+ '05':['Speed limit is sixty.','Per second? Deal.','Can I race the ban hammer?','You get a head start.'],
+ '06':['Who turned gravity off?','Your feet looked tired.','I found a bug in your sky.','Please file a ticket.'],
+ '07':['No sticks in the lobby.','Good thing this is a rink.','Two minutes for banning me.','Make it a permanent penalty.'],
+ '08':['How did you get my login?','You gave it to me tomorrow.','Remember our first stream?','Yeah. One viewer. Was it you?'],
+ '09':['Why is my keyboard frozen?','You kept typing.','Your clock stopped at midnight.','My timer still works.'],
+ '15':['Your shadow is falling behind.','Finally beat my best time!','Quit drafting behind me!','That is your shadow.'],
+ '16':['I swallowed your sun.','I packed a spare.','You missed a spot of light.','I left it there for bait.'],
+ '17':['My legion fills the night.','Can any of them play goalie?','Which shadow gets the puck?','Whichever one you fear.'],
+ '18':['Steel casts a long shadow.','Watch the exhaust.','Thermal scan reads zero.','Look behind you.'],
+ '19':['Even night has an end.','Winter can wait.','I froze your shadow.','It needed a body anyway.'],
+ '25':['My hat flies faster.','Put wheels on it and prove it!','Nice spoiler on your head.','It is a HAT, mate.'],
+ '26':['Hands off the hat, stargazer.','It already orbits me.','Your hat has its own moon.','That is my spare hat.'],
+ '27':['I want a hat trick.','You need three goals first.','Hat trick coming up!','Just the one hat, thanks.'],
+ '28':['Can that suit make hats?','Printing one in your size.','Your hat blocks my scanner.','Foil lining, mate.'],
+ '29':['Snow in my hat again?','Look under the brim.','Your brim is iced over.','Perfect. Now it cuts.'],
+ '35':['The Gap has no finish line.','Then I set the first record!','Shortcut through the Gap?','Only one way through.'],
+ '36':['The Gap eats stars.','This one bites back.','I can see the other side.','Then it can see you.'],
+ '37':['Your puck fell into the Gap.','Bank shot. Wait for it.','You left a hole in the ice.','I left you a way out.'],
+ '38':['Your walls have seams.','Try squeezing through.','I sealed the Gap.','From which side?'],
+ '39':['What did you see in there?','Us. Still fighting.','Turn back while you can.','You know I never do.'],
+ '45':['You race against time?','Only on slow days.','Bet I can lap a god.','I will count for you.'],
+ '46':['I taught you to shine.','I learned to burn on my own.','Your throne looks small.','You grew. Finally.'],
+ '47':['You dare challenge a god?','Just need a sixth player.','You ever played on ice?','I made the lake.'],
+ '48':['Kneel.','Sorry. Knees are welded.','Can a god dent this suit?','Take it off if you like it.'],
+ '49':['I command the seasons.','Then call off this winter.','Your halo is frosting over.','It suits me.'],
+ '55':['Same engine?','Different driver.','My lane, my rules!','Then stay in it!'],
+ '56':['Race you around the sun!','Which one?','You missed your last turn.','Your planet moved!'],
+ '57':['I love a slippery track!','Try stopping on it.','Those claws legal on ice?','Only in the fast lane.'],
+ '58':['Can I borrow those jets?','Last time you melted the pit.','Engines ready?','Been revving since Tuesday!'],
+ '59':['Freeze the straightaway!','I froze the brakes too.','No traction out here.','I drive sideways anyway!'],
+ '66':['A binary star?','Only until one of us wins.','Do we share an orbit?','For one last turn.'],
+ '67':['Your puck is in orbit.','Still counts if it goes in.','Can you bring my puck back?','Duck.'],
+ '68':['That armor looks heavy.','Turn up the gravity.','Target lock on the star.','You locked onto a reflection.'],
+ '69':['I can thaw that blade.','I can cool that star.','Even stars go cold.','You have a long wait.'],
+ '77':['Home or away?','I brought both jerseys.','Who gets the first shift?','Drop the puck and find out.'],
+ '78':['That is a lot of padding.','You hit hard last time.','Impact sensors online.','Good. Tell me my speed.'],
+ '79':['Fresh ice! Thanks, bud.','I left the cracks in.','I made you a rink.','You forgot the nets.'],
+ '88':['Are you the backup?','You are.','Run a diagnostic.','Found one duplicate.'],
+ '89':['Heating coils online.','I heard them crack.','Your armor is slowing down.','Saving power for one punch.'],
+ '99':['Which future is this?','The one where we both stayed.','I remember this duel.','Then change the ending.']
+};
 function faceOff(f,o){
- const line=[
-  ['Six legs. No brakes.','Race you to the edge.','Keep up, slowpoke!'],
-  ['Your light belongs to me.','Watch the stars go out.','Gravity takes my side.'],
-  ['Last goal wins, eh?','Gloves off. Hood up.','Meet me at centre ice.'],
-  ['I rewrote the rules.','Root access granted.','You missed the patch.'],
-  ['I saw this ending.','Time froze. I kept moving.','The rift remembers.']
- ][f.id-5];
- if(f.id===6&&o.id===4)return 'I am your eclipse.';
- if(f.id===4&&o.id===6)return 'My shadow learned to talk.';
- if(f.id===5&&o.id===7)return 'Ice? Perfect for drifting.';
- if(f.id===7&&o.id===5)return 'Two claws. Still no stick.';
- return line?line[o.id%line.length]:LINES[f.id][whoIs(o)]
+ const a=F[0].id,b=F[1].id,pair=DUELS[''+min(a,b)+max(a,b)];
+ if(!pair)return LINES[f.id][o.id];
+ const reverse=a===b?mapI%2:a>b;
+ return pair[(reverse?2:0)+(f===F[1]?1:0)]
 }
 function introTick(){const t=++intro.t;
  if(train){intro=null;return fightCall()}
@@ -7148,6 +7536,7 @@ function kineticPose(f,p){
  if(f.gap)beat=({orb:10,dash:11,quake:t<36?32:t<42?38:t<48?44:50})[n]||beat;
  if(!f.pal)beat=({orb:t<23?10:t<42?36:t<54?46:62,dash:34,quake:20})[n]||beat;
  if(f.tx)beat=({quake:8,dash:10})[n]||beat;
+ if(f.id>=5)beat=castTiming(f)?.[0]??beat;
  const rec=special&&f.recast,rt=rec?t-f.recastT:99;
  if(rec&&rt>=0&&n!=='dash')beat=Math.max(beat,f.recastT);
  const age=t-beat,dur=jab?8:special?16:11,clamp=x=>Math.min(1,Math.max(0,x)),
@@ -7581,7 +7970,7 @@ function drawTalk(){mapT.visible=!!intro&&mode=='play'&&!train;if(mapT.visible){
  const sx=world.position.x+(f.x-cam.x)*z,sy=world.position.y+(f.y-cam.y)*z;
  if(on&&f.madT>0){const x=sx+34*z,y=sy-132*z,q=(frame>>3)&1?5:4;for(const[c,g]of[[INK,3],[0xff3d5a,0]]){talkG.beginFill(c);for(const[dx,dy,w,h]of[[-3,-1,2,1],[-1,-3,1,2],[1,-1,2,1],[0,-3,1,2],[-3,0,2,1],[-1,1,1,2],[1,0,2,1],[0,1,1,2]])talkG.drawRect(x+dx*q-g,y+dy*q-g,w*q+g*2,h*q+g*2);talkG.endFill()}}
  if(!T.visible)return;T.text=f.talk;
- const w=T.width/2+14,x=max(w+8,min(1272-w,sx)),y=max(40,min(540,sy-(f.gap||f.tx?235:215)*z)),tail=max(x-w+14,min(x+w-14,sx));
+ const w=T.width/2+14,x=max(w+8,min(1272-w,sx)),y=max(40,min(540,sy-(f.id>=5?ROSTER[f.id].height+55:f.gap||f.tx?235:215)*z)),tail=max(x-w+14,min(x+w-14,sx));
  talkG.beginFill(INK).drawRect(x-w-4,y-22,w*2+8,44).drawRect(x-w,y-26,w*2,52).endFill().beginFill(INK).drawPolygon([tail-13,y+22,tail+13,y+22,tail,y+42]).endFill()
   .beginFill(0xffffff).drawRect(x-w,y-22,w*2,44).drawPolygon([tail-8,y+21,tail+8,y+21,tail,y+34]).endFill();
  T.position.set(x,y-1)})}
