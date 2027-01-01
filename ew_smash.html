@@ -173,7 +173,7 @@ body,button,input{font-family:Pix,monospace;font-variant-ligatures:none}
 <div class="me"><input id="nm" maxlength="12" placeholder="Your name" aria-label="Your name" autocomplete="off"><div class="r"><span>Code</span><button id="copy" title="Copy your code"></button></div></div>
 <div class="r"><input id="in" maxlength="6" placeholder="Friend’s code" aria-label="Friend’s code" autocomplete="off" autocapitalize="characters"><button id="add" class="go">Add</button></div>
 <div class="r tabs"><button id="t0">Friends</button><button id="t1">Online</button><button id="t2">Recent</button></div><div id="list"></div><div id="st" role="status"></div></div>
-<div id="modes"><button id="mq" class="go">Find match</button><div class="r"><button id="mc" class="alt">VS CPU</button><button id="cd" aria-label="Easier CPU">-</button><span id="cl"></span><button id="cu" aria-label="Harder CPU">+</button></div><div class="r"><button id="mt">Training</button><button id="mh">Help</button></div><button id="updatesBtn">Changelog</button><button id="sb" aria-label="Open inventory and shop"><canvas id="vchest" width="80" height="44"></canvas><strong>INVENTORY</strong><span><svg class="coin" viewBox="0 0 64 64"><use href="#ewc"/></svg> <b class="bal">0</b> &nbsp; SHOP</span></button>
+<div id="modes"><button id="mq" class="go">Find match</button><div class="r"><button id="mc" class="alt">VS CPU</button><button id="cd" aria-label="Easier CPU">-</button><span id="cl"></span><button id="cu" aria-label="Harder CPU">+</button></div><div class="r"><button id="mt">Training</button><button id="mh">Help</button></div><button id="sb" aria-label="Open inventory and shop"><canvas id="vchest" width="80" height="44"></canvas><strong>INVENTORY</strong><span><svg class="coin" viewBox="0 0 64 64"><use href="#ewc"/></svg> <b class="bal">0</b> &nbsp; SHOP</span></button>
 </div>
 <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gld" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff3a6"/><stop offset=".45" stop-color="#ffc62e"/><stop offset="1" stop-color="#a85d00"/></linearGradient></defs>
 <symbol id="ewc" viewBox="0 0 64 64"><circle cx="32" cy="34" r="29" fill="#6b3600"/><circle cx="32" cy="31" r="29" fill="url(#gld)" stroke="#6b3600" stroke-width="2"/><circle cx="32" cy="31" r="25.5" fill="none" stroke="#8a4b00" stroke-width="3" stroke-dasharray="2 3"/><circle cx="32" cy="31" r="21" fill="#e89a10" stroke="#fff0a0" stroke-width="2"/><path d="M29 22H17v18h12M17 31h9M33 22l3 18 5-12 5 12 3-18" fill="none" stroke="#1d5c12" stroke-width="7" stroke-linejoin="round"/><path d="M29 22H17v18h12M17 31h9M33 22l3 18 5-12 5 12 3-18" fill="none" stroke="#7dff5a" stroke-width="3.5" stroke-linejoin="round"/><path d="M11 25Q16 10 32 8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><path d="M50 9l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/></symbol></svg>
@@ -7708,8 +7708,9 @@ function named(){const n=$('gn').value.trim().slice(0,12);if(!n)return;audio();S
 $('gn').oninput=()=>$('gk').disabled=!$('gn').value.trim();$('gn').onkeydown=e=>{if(e.key=='Enter')named()};$('gk').onclick=named;
 addEventListener('keydown',e=>{if(gate&&e.key!=='Escape'&&!e.target.closest?.('#gate')){e.stopImmediatePropagation();$('gn').focus()}},true);
 click('mh',tutorial);click('tsk',()=>{tutDone();toMenu()});
-const closeUpdates=()=>{if($('updates').hidden)return;$('updates').hidden=true;$('updatesBtn').focus()};
-click('updatesBtn',()=>{$('updates').hidden=false;$('updatesClose').focus()});click('updatesClose',closeUpdates);
+const closeUpdates=()=>{if($('updates').hidden)return;$('updates').hidden=true;window.ArenaHome?.update();(document.querySelector('#arenaButtons [data-action=\"changelog\"]')||c).focus()};
+const showUpdates=()=>{$('updates').hidden=false;window.ArenaHome?.update();$('updatesClose').focus()};
+click('updatesClose',closeUpdates);
 $('updates').addEventListener('click',e=>{if(e.target===$('updates'))closeUpdates()});
 document.addEventListener('keydown',e=>{if($('updates').hidden)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeUpdates()}else if(!e.target.closest?.('#updates'))e.stopImmediatePropagation()},true);
 save();pick[0]=S.pick;F=fighters();render();
@@ -9894,6 +9895,7 @@ function makeArenaArt(){
   else if(id==='mail'){l(-14,-10,14,-10,14,10,-14,10,-14,-10,0,1,14,-10)}
   else if(id==='sound'){shape(col,[-14,-5,-8,-5,0,-12,0,12,-8,5,-14,5]);if(s.mute){l(5,-4,14,5);l(14,-4,5,5)}else{l(5,-5,8,0,5,5);l(10,-10,14,-4,14,4,10,10)}}
   else if(id==='help'){circ(0,0,14);label('?',0,0,26,col,'center',22,0,0,1)}
+  else if(id==='changelog'){shape(col,[-11,-14,7,-14,12,-9,12,14,-11,14]);l(-7,-7,2,-7);l(-7,-1,7,-1);l(-7,5,7,5);l(6,-14,6,-8,12,-8)}
   else if(id==='random'){for(let d of [1,-1]){g.save();g.scale(1,d);l(-14,-8,-7,-8,6,8,13,8);l(9,4,14,8,9,12);g.restore()}}
   else if(id==='map'){shape(col,[-16,10,-7,-5,-2,1,5,-12,16,10]);oval(col,-9,-10,3)}
   else if(id==='chest'){shape(col,[-15,-3,-15,-8,-10,-13,10,-13,15,-8,15,-3]);shape(col,[-15,0,-4,0,-4,5,4,5,4,0,15,0,15,12,-15,12]);box(-2,-3,4,5,ink)}
@@ -10251,7 +10253,8 @@ function makeArenaArt(){
    label(tag,x+u*.5,Y+L*.42,wide?29:35,a,'center',u-23,.065,0,.65);
    if(on)box(x+9,Y+L-5,u-18,4,a)
   }
-  const rw=wide?132:175,R=X+W-rw,hit=region('roll','Random fighter',R,Y,rw,L);
+  const rw=wide?132:175,cw=wide?112:140,R=X+W-rw,hit=region('roll','Random fighter',R,Y,rw,L),CX=R-cw-8,ch=region('changelog','Read the changelog and latest game updates',CX,Y,cw,L);
+  tile(CX,Y,cw,L,8,ch?'#323559':'#17182e',ch?white:'#656783',1.5);icon('changelog',CX+21,Y+L*.42,wide?21:27,ch?acid:mutedText);label(wide?'UPDATES':'CHANGELOG',CX+cw*.58,Y+L*.42,wide?20:23,ch?acid:mutedText,'center',cw-40,.04,0,.35);
   icon('random',R+18,Y+L*.42,wide?22:29,hit?acid:mutedText);
   label('RANDOM',R+rw*.632,Y+L*.42,wide?25:34,hit?acid:mutedText,'center',rw-48,.04,0,.4);
   const gap=wide?7:10,cols=wide?names.length:Math.ceil(names.length/2),
@@ -10364,7 +10367,7 @@ window.ArenaHome=(()=>{
   pointer[1]=(e.clientY/innerHeight-.5)*2
  });
  root.addEventListener('pointerleave',()=>pointer.fill(0));
- const overlay=()=>gate||!$('fp').hidden||!$('ib').hidden||EWVault.isOpen()||!!window.PassUI?.open();
+ const overlay=()=>gate||!$('fp').hidden||!$('ib').hidden||!$('updates').hidden||EWVault.isOpen()||!!window.PassUI?.open();
  const blocked=()=>!!menu||overlay();
  function stopInputs(){
   for(const k in P)delete P[k];for(const k in K)K[k]=0
@@ -10402,6 +10405,7 @@ window.ArenaHome=(()=>{
    btns.get(menu==='map'?'stage'+(mapPick+1):menu==='sound'?'close':'tutorial')?.focus({preventScroll:true});return
   }
   if(id==='logo'){window.open('https://twitch.tv/eww_gaming','_blank','noopener');return}
+  if(id==='changelog'){showUpdates();return}
   if(id==='tutorial'){menu='';$('mh').click();return}
   if(id==='fight'){stopInputs();$('mc').click();return}
   if(id==='training'){stopInputs();$('mt').click();return}
