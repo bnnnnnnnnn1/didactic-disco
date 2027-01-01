@@ -1,4 +1,5 @@
 'use strict';
+const { okPick } = require('./roster');
 const { DatabaseSync } = require('node:sqlite');
 const { createHash, randomInt } = require('node:crypto');
 const fs = require('node:fs'),
@@ -33,7 +34,7 @@ function applyChange(id, p, m) {
   let msg;
   if (m.k === 'prefs') {
     if (typeof m.name === 'string') p.name = name(m.name);
-    if (Number.isInteger(m.pick) && m.pick >= 0 && m.pick < 5) p.pick = m.pick;
+    if (okPick(m.pick)) p.pick = m.pick;
     if (m.friends && typeof m.friends === 'object' && !Array.isArray(m.friends)) {
       p.friends = Object.fromEntries(
         Object.entries(m.friends)
